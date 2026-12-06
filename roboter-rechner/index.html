@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Roboter-Rechner">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="data:,">
+  <title>Roboter-Rechner</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-height: 100%; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: #f8f4e9;
+      color: #183838;
+      font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    }
+    button {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button:focus { outline: 3px solid #156b66; outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .42; }
+    .shell { width: 100%; max-width: 1160px; padding: 24px 32px 32px; margin: 0 auto; }
+    .toolbar, .brand, .modes, .layout, .controls, .control-heading, .row, .progress, .setting-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+    .toolbar, .control-heading, .setting-row { -webkit-justify-content: space-between; justify-content: space-between; }
+    .toolbar { margin-bottom: 24px; }
+    .brand { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+    .brand-mark {
+      display: inline-block;
+      -webkit-flex: none;
+      flex: none;
+      width: 54px;
+      height: 54px;
+      margin-right: 13px;
+      padding: 8px;
+      border-radius: 17px;
+      background: #ffd56e;
+      border: 2px solid #eabb56;
+    }
+    .modes { padding: 4px; border: 1px solid #dedbd0; background: #eeeade; border-radius: 23px; }
+    .mode {
+      min-width: 116px;
+      height: 70px;
+      padding: 0 15px;
+      border-radius: 18px;
+      background: transparent;
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .mode[aria-pressed="true"] { background: #174e4b; color: #fff; }
+    .gear {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      background: #fffdf7;
+      border: 2px solid #e6dfd0;
+      border-radius: 22px;
+      overflow: hidden;
+      font-weight: 700;
+    }
+    .gear svg { display: block; width: 29px; height: 29px; margin: 0 auto 2px; }
+    .gear small { display: block; font-size: 12px; line-height: 15px; }
+    .gear-fill { position: absolute; left: 0; bottom: 0; width: 0; height: 6px; background: #2d9d87; }
+    .gear.holding .gear-fill { width: 100%; -webkit-transition: width 3s linear; transition: width 3s linear; }
+    .layout { -webkit-align-items: stretch; align-items: stretch; }
+    .stage, .keypad { border-radius: 32px; }
+    .stage {
+      position: relative;
+      min-width: 0;
+      -webkit-flex: 1.13;
+      flex: 1.13;
+      margin-right: 22px;
+      padding: 20px 14px 17px;
+      overflow: hidden;
+      border: 2px solid #bad9ce;
+      background-color: #ddf1e8;
+      background-image: radial-gradient(circle, #b6dace 1px, transparent 1.6px);
+      background-size: 22px 22px;
+    }
+    .robot { position: relative; width: 100%; max-width: 458px; margin: 0 auto; }
+    .robot:before { content: ""; display: block; padding-top: 91%; }
+    .robot-art { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .robot-art .part { opacity: 1; -webkit-transition: opacity .24s ease; transition: opacity .24s ease; }
+    .robot-art .part.missing { opacity: .16; }
+    .belly {
+      position: absolute;
+      left: 26.5%;
+      top: 51%;
+      width: 47%;
+      height: 23%;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-align-items: center;
+      align-items: center;
+      border: 2px solid #0e4141;
+      border-radius: 16px;
+      background: #133a3b;
+      color: #fff9e7;
+      text-align: center;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .expression { min-height: 20px; color: #afe6d7; font-size: 20px; font-weight: 700; }
+    .number { font-size: 54px; font-weight: 800; letter-spacing: -.045em; }
+    .number.compact { font-size: 35px; }
+    .number.placeholder { color: #afe6d7; }
+    .stage-bottom { display: table; width: 100%; height: 63px; text-align: center; }
+    .stage-status { display: table-cell; vertical-align: middle; }
+    .message {
+      display: inline-block;
+      font-size: 19px;
+      line-height: 24px;
+      font-weight: 700;
+      background: #fffdf5;
+      padding: 4px 14px;
+      border-radius: 18px;
+    }
+    .progress { -webkit-justify-content: center; justify-content: center; margin-top: 3px; }
+    .progress-dot { width: 12px; height: 12px; margin: 0 3px; border: 2px solid #51897d; border-radius: 50%; }
+    .progress-dot.earned { border-color: #1b645e; background: #1b645e; }
+    .progress-count { margin-left: 8px; font-size: 15px; font-weight: 700; }
+
+    .keypad {
+      min-width: 0;
+      -webkit-flex: 1;
+      flex: 1;
+      padding: 22px;
+      background: #fffdf7;
+      border: 2px solid #e9dfcd;
+      box-shadow: 0 4px 0 #e9dfcd;
+    }
+    .control-heading { margin: 0 0 16px; min-height: 42px; }
+    .control-heading h2 { margin: 0; font-size: 23px; letter-spacing: -.03em; }
+    .range {
+      display: inline-block;
+      padding: 7px 13px;
+      border-radius: 16px;
+      background: #e5f2e9;
+      color: #255b51;
+      font-weight: 700;
+      font-size: 17px;
+      white-space: nowrap;
+    }
+    .controls { -webkit-align-items: stretch; align-items: stretch; }
+    .digits { -webkit-flex: 1; flex: 1; min-width: 0; }
+    .row { margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    .key {
+      height: 83px;
+      min-width: 70px;
+      min-height: 70px;
+      border: 2px solid #e7dbc5;
+      border-bottom-width: 5px;
+      border-radius: 18px;
+      background: #f6efe1;
+      font-size: 43px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .key:active, .key[aria-pressed="true"] { border-bottom-width: 2px; -webkit-transform: translateY(2px); transform: translateY(2px); }
+    .row .key { -webkit-flex: 1; flex: 1; margin-right: 10px; }
+    .row .key:last-child { margin-right: 0; }
+    .key.clear { background: #fbe3dc; border-color: #edbcb0; color: #843d37; font-size: 27px; }
+    .key.confirm { background: #ffcf63; border-color: #e9ad3c; color: #46320e; }
+    .operators {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      width: 23%;
+      min-width: 70px;
+      margin-left: 10px;
+    }
+    .operators .key {
+      -webkit-flex: 1 0 70px;
+      flex: 1 0 70px;
+      width: 100%;
+      margin-bottom: 10px;
+      background: #d2ebe2;
+      border-color: #a2d1c1;
+      color: #174e4b;
+    }
+    .operators .key.last { margin-bottom: 0; }
+    .operators .key[aria-pressed="true"] { background: #174e4b; border-color: #113e3b; color: #fff; }
+    .restart {
+      min-height: 70px;
+      width: 100%;
+      border: 2px solid #e9ad3c;
+      border-bottom-width: 5px;
+      border-radius: 18px;
+      background: #ffcf63;
+      color: #46320e;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .sparkles { opacity: 0; }
+    .robot.happy .robot-art { -webkit-animation: bounce .54s ease; animation: bounce .54s ease; }
+    .robot.happy .eyes { -webkit-animation: blink .54s ease; animation: blink .54s ease; }
+    .robot.celebrate .robot-art { -webkit-animation: bounce .54s ease 4; animation: bounce .54s ease 4; }
+    .robot.celebrate .sparkles { -webkit-animation: sparkle .54s ease 4; animation: sparkle .54s ease 4; }
+    @-webkit-keyframes bounce {
+      0%, 100% { -webkit-transform: translateY(0); }
+      40% { -webkit-transform: translateY(-9px); }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-9px); }
+    }
+    @-webkit-keyframes blink { 0%, 35%, 70%, 100% { opacity: 1; } 50% { opacity: .12; } }
+    @keyframes blink { 0%, 35%, 70%, 100% { opacity: 1; } 50% { opacity: .12; } }
+    @-webkit-keyframes sparkle { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+    @keyframes sparkle { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .robot.happy .robot-art, .robot.happy .eyes, .robot.celebrate .robot-art, .robot.celebrate .sparkles {
+        -webkit-animation: none;
+        animation: none;
+      }
+    }
+
+    .overlay {
+      position: fixed;
+      z-index: 2;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding: 14px;
+      overflow: auto;
+      background: rgba(16, 45, 44, .67);
+      -webkit-overflow-scrolling: touch;
+    }
+    .settings {
+      max-width: 510px;
+      margin: 16px auto;
+      padding: 20px 24px 24px;
+      border-radius: 27px;
+      background: #fffdf7;
+    }
+    .settings h2 { margin: 0 0 12px; font-size: 26px; }
+    .settings fieldset { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+    .settings legend, .setting-label { margin-bottom: 4px; font-size: 17px; font-weight: 800; }
+    .setting-row { margin-bottom: 6px; }
+    .setting-row button {
+      -webkit-flex: 1;
+      flex: 1;
+      min-width: 70px;
+      min-height: 70px;
+      margin-right: 6px;
+      padding: 5px;
+      border: 2px solid #dedbcf;
+      border-radius: 14px;
+      background: #f3efe4;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .setting-row button:last-child { margin-right: 0; }
+    .setting-row button[aria-pressed="true"] { background: #174e4b; color: #fff; border-color: #174e4b; }
+    .setting-row .setting-icon { display: block; font-size: 23px; }
+    .setting-row .setting-label { margin: 0 12px 0 0; }
+    .settings .restart { margin-top: 8px; font-size: 22px; }
+
+    @media (max-width: 820px) and (orientation: portrait), (max-width: 700px) {
+      .shell { max-width: 640px; padding: 16px 24px 24px; }
+      .toolbar { margin-bottom: 14px; }
+      .brand { font-size: 25px; }
+      .mode { min-width: 108px; }
+      .layout { display: block; }
+      .stage { margin: 0 0 14px; padding: 12px 12px 5px; }
+      .robot { max-width: 356px; }
+      .stage-bottom { height: 56px; }
+      .keypad { padding: 14px 20px 18px; }
+      .control-heading { min-height: 36px; margin-bottom: 9px; }
+      .row, .operators .key { margin-bottom: 8px; }
+      .key { height: 73px; }
+      .operators .key { -webkit-flex-basis: 67px; flex-basis: 67px; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 12px 12px 22px; }
+      .toolbar { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+      .brand { font-size: 23px; }
+      .brand-mark { margin-right: 8px; }
+      .modes { -webkit-order: 1; order: 1; width: 100%; margin-top: 8px; }
+      .mode { -webkit-flex: 1; flex: 1; }
+      .keypad { padding: 12px; }
+      .operators { margin-left: 6px; }
+      .row .key { margin-right: 6px; }
+      .expression { min-height: 18px; font-size: 16px; }
+      .number { font-size: 42px; }
+      .number.compact { font-size: 28px; }
+    }
+    @media (max-width: 359px) {
+      .shell, .keypad { padding-left: 6px; padding-right: 6px; }
+      .settings { padding-left: 12px; padding-right: 12px; }
+      #op-settings { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+      #op-settings button { -webkit-flex: 1 0 42%; flex: 1 0 42%; margin: 0 3px 6px; }
+      .controls { display: block; }
+      .operators {
+        width: 100%;
+        margin: 8px 0 0;
+        -webkit-flex-direction: row;
+        flex-direction: row;
+      }
+      .operators .key { min-width: 70px; margin: 0 4px 0 0; }
+      .operators .key.last { margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="shell" class="shell">
+      <header class="toolbar">
+        <h1 class="brand">
+          <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M18 9V5M6 18H3m30 0h-3" fill="none" stroke="#183838" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="18" cy="4" r="2.4" fill="#183838"/>
+            <rect x="6" y="9" width="24" height="22" rx="7" fill="#174e4b"/>
+            <circle cx="13" cy="18" r="2" fill="#fffaf0"/>
+            <circle cx="23" cy="18" r="2" fill="#fffaf0"/>
+            <path d="M14 23q4 4 8 0" fill="none" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Roboter-Rechner
+        </h1>
+        <nav class="modes" aria-label="Modus">
+          <button type="button" class="mode" id="calc-mode" data-action="mode:calc" aria-pressed="true">Rechner</button>
+          <button type="button" class="mode" id="game-mode" data-action="mode:game" aria-pressed="false">Spiel</button>
+        </nav>
+        <button type="button" class="gear" id="gear" data-action="hold" aria-label="Eltern: Einstellungen, 3 Sekunden halten" aria-haspopup="dialog">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M13 3h6l1 4 3 1 4-1 3 5-3 3v3l3 3-3 5-4-1-3 1-1 3h-6l-1-3-3-1-4 1-3-5 3-3v-3l-3-3 3-5 4 1 3-1z" fill="#174e4b"/>
+            <circle cx="16" cy="16" r="5" fill="#fffdf7"/>
+          </svg>
+          <small aria-hidden="true">3 s</small>
+          <span class="gear-fill" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <main class="layout">
+        <section class="stage" aria-label="Roboter">
+          <div class="robot" id="robot">
+            <svg class="robot-art" viewBox="0 0 400 364" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+              <ellipse cx="200" cy="345" rx="148" ry="11" fill="#bdded3"/>
+              <path d="M48 138v22m-11-11h22M350 81v18m-9-9h18M55 279v12m-6-6h12m285-17v16m-8-8h16" fill="none" stroke="#69a99a" stroke-width="3"/>
+              <g class="sparkles" fill="#ffd064" stroke="#95642a" stroke-width="2">
+                <path d="M64 85l5 12 13 5-13 5-5 13-5-13-13-5 13-5zM334 124l6 13 14 5-14 5-6 13-5-13-14-5 14-5zM305 30l4 9 10 4-10 4-4 9-4-9-9-4 9-4z"/>
+                <circle cx="39" cy="210" r="5"/>
+                <circle cx="363" cy="223" r="6"/>
+              </g>
+              <g id="part-1" class="part" stroke="#174e4b" stroke-width="4">
+                <path d="M195 65l8-33m-3 33l17-25" fill="none"/>
+                <circle cx="205" cy="27" r="14" fill="#ffc65d"/>
+                <circle cx="201" cy="23" r="3" fill="#fff0b7" stroke="none"/>
+              </g>
+              <g id="part-5" class="part" stroke="#174e4b" stroke-width="4">
+                <path d="M136 283h40v43h-40zm88 0h40v43h-40z" fill="#75bbaa"/>
+                <path d="M141 308h30m58 0h30m-118 10h30m58 0h30" stroke="#34786d" stroke-width="3"/>
+              </g>
+              <g id="part-6" class="part" stroke="#174e4b" stroke-width="4">
+                <rect x="125" y="317" width="58" height="29" rx="14" fill="#275e5a"/>
+                <rect x="217" y="317" width="58" height="29" rx="14" fill="#275e5a"/>
+                <circle cx="153" cy="331" r="7" fill="#f4c46b" stroke="none"/>
+                <circle cx="247" cy="331" r="7" fill="#f4c46b" stroke="none"/>
+              </g>
+              <g id="part-4" class="part" stroke="#174e4b" stroke-width="4">
+                <path d="M103 194q-27 6-31 49m224-49q31 4 36 46" fill="none" stroke-width="15"/>
+                <path d="M103 194q-27 6-31 49m224-49q31 4 36 46" fill="none" stroke="#76bdad" stroke-width="7"/>
+                <circle cx="100" cy="198" r="13" fill="#ffce67"/>
+                <circle cx="300" cy="198" r="13" fill="#ffce67"/>
+                <path d="M74 236a18 18 0 0 0-13 30l8-11 9 1 5 12a18 18 0 0 0-9-32zm256 0a18 18 0 0 0-9 32l5-12 9-1 8 11a18 18 0 0 0-13-30z" fill="#ffce67"/>
+              </g>
+              <g id="part-3" class="part" stroke="#174e4b" stroke-width="4">
+                <rect x="177" y="150" width="46" height="28" rx="9" fill="#34786d"/>
+                <rect x="93" y="171" width="214" height="131" rx="28" fill="#469d8b"/>
+                <path d="M97 247v-47q0-25 24-25h148" fill="none" stroke="#8ad1bf" stroke-width="4"/>
+                <path d="M126 282h30m87 0h30" stroke="#246b63" stroke-width="4"/>
+                <circle cx="114" cy="281" r="3" fill="#dbf1e8" stroke="none"/>
+                <circle cx="286" cy="281" r="3" fill="#dbf1e8" stroke="none"/>
+              </g>
+              <g id="part-0" class="part" stroke="#174e4b" stroke-width="4">
+                <rect x="100" y="90" width="200" height="41" rx="18" fill="#ffc65d"/>
+                <rect x="113" y="60" width="174" height="100" rx="30" fill="#6ec1ae"/>
+                <path d="M121 92q0-23 26-24h92" fill="none" stroke="#abe8d8" stroke-width="4"/>
+                <rect x="133" y="80" width="134" height="60" rx="22" fill="#f5f5df"/>
+                <circle cx="130" cy="143" r="3" fill="#286a62" stroke="none"/>
+                <circle cx="270" cy="143" r="3" fill="#286a62" stroke="none"/>
+              </g>
+              <g id="part-2" class="part">
+                <g class="eyes" fill="#174e4b">
+                  <rect x="154" y="94" width="15" height="23" rx="7.5"/>
+                  <rect x="231" y="94" width="15" height="23" rx="7.5"/>
+                  <circle cx="164" cy="99" r="3" fill="#fff"/>
+                  <circle cx="241" cy="99" r="3" fill="#fff"/>
+                </g>
+                <ellipse cx="151" cy="121" rx="6" ry="3" fill="#e99280"/>
+                <ellipse cx="249" cy="121" rx="6" ry="3" fill="#e99280"/>
+                <path d="M188 116q12 15 24 0" fill="none" stroke="#174e4b" stroke-width="4"/>
+              </g>
+              <g id="part-7" class="part">
+                <path d="M200 294c-27-14-10-29 0-18 10-11 27 4 0 18z" fill="#f17e74" stroke="#174e4b" stroke-width="2.5"/>
+              </g>
+            </svg>
+            <div class="belly" aria-live="polite" aria-atomic="true">
+              <div class="expression" id="expression"></div>
+              <div class="number" id="number">0</div>
+            </div>
+          </div>
+          <div class="stage-bottom">
+            <div class="stage-status">
+              <div id="message" class="message" role="status" hidden></div>
+              <div id="progress" class="progress" role="img" aria-label="0 von 8 Teilen" hidden>
+                <span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span><span class="progress-dot"></span>
+                <span class="progress-count" id="progress-count" aria-hidden="true">0 / 8</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="keypad" aria-labelledby="keypad-title">
+          <div class="control-heading">
+            <h2 id="keypad-title">Rechnen</h2>
+            <span class="range" id="range-label">Bis 20</span>
+          </div>
+          <div class="controls" id="controls">
+            <div class="digits" id="digits">
+              <div class="row">
+                <button type="button" class="key" data-action="digit:7">7</button>
+                <button type="button" class="key" data-action="digit:8">8</button>
+                <button type="button" class="key" data-action="digit:9">9</button>
+              </div>
+              <div class="row">
+                <button type="button" class="key" data-action="digit:4">4</button>
+                <button type="button" class="key" data-action="digit:5">5</button>
+                <button type="button" class="key" data-action="digit:6">6</button>
+              </div>
+              <div class="row">
+                <button type="button" class="key" data-action="digit:1">1</button>
+                <button type="button" class="key" data-action="digit:2">2</button>
+                <button type="button" class="key" data-action="digit:3">3</button>
+              </div>
+              <div class="row">
+                <button type="button" class="key clear" data-action="clear" aria-label="Löschen">C</button>
+                <button type="button" class="key" data-action="digit:0">0</button>
+                <button type="button" class="key confirm" id="equals" data-action="equals" aria-label="Gleich">=</button>
+              </div>
+            </div>
+            <div class="operators" id="operators" aria-label="Rechenzeichen">
+              <button type="button" class="key" data-action="op:add" aria-label="Plus" aria-pressed="false">+</button>
+              <button type="button" class="key" data-action="op:sub" aria-label="Minus" aria-pressed="false">−</button>
+              <button type="button" class="key" data-action="op:mul" aria-label="Mal" aria-pressed="false" hidden>×</button>
+              <button type="button" class="key" data-action="op:div" aria-label="Geteilt" aria-pressed="false" hidden>÷</button>
+            </div>
+          </div>
+          <button type="button" class="restart" id="restart" data-action="restart" hidden>Nochmal spielen</button>
+        </section>
+      </main>
+    </div>
+
+    <div class="overlay" id="overlay" hidden>
+      <section class="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">Einstellungen</h2>
+        <fieldset>
+          <legend>Rechenarten</legend>
+          <div class="setting-row" id="op-settings">
+            <button type="button" data-action="toggle:add" aria-pressed="true"><span class="setting-icon" aria-hidden="true">+</span>Plus</button>
+            <button type="button" data-action="toggle:sub" aria-pressed="true"><span class="setting-icon" aria-hidden="true">−</span>Minus</button>
+            <button type="button" data-action="toggle:mul" aria-pressed="false"><span class="setting-icon" aria-hidden="true">×</span>Mal</button>
+            <button type="button" data-action="toggle:div" aria-pressed="false"><span class="setting-icon" aria-hidden="true">÷</span>Geteilt</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Zahlenraum</legend>
+          <div class="setting-row" id="range-settings">
+            <button type="button" data-action="range:10" aria-pressed="false">10</button>
+            <button type="button" data-action="range:20" aria-pressed="true">20</button>
+            <button type="button" data-action="range:100" aria-pressed="false">100</button>
+          </div>
+        </fieldset>
+        <div class="setting-row" role="group" aria-label="Ton">
+          <span class="setting-label">Ton</span>
+          <button type="button" id="sound-off" data-action="sound:off" aria-pressed="true">Aus</button>
+          <button type="button" id="sound-on" data-action="sound:on" aria-pressed="false">An</button>
+        </div>
+        <button type="button" class="restart" id="close-settings" data-action="close">Fertig</button>
+      </section>
+    </div>
+  </div>
+  <script>
+  (function () {
+    'use strict';
+
+    var kinds = ['add', 'sub', 'mul', 'div'];
+    var symbols = { add: '+', sub: '−', mul: '×', div: '÷' };
+    var storageKey = 'roboter-rechner-einstellungen-v1';
+    var settings = loadSettings();
+    var mode = 'calc';
+    var calc = freshCalculator();
+    var game = { task: null, input: '', parts: 0, waiting: false };
+    var feedback = '';
+    var gameTimer = null;
+    var audio = null;
+    var holdTimer = null;
+    var holdSource = '';
+    var heldKey = 0;
+    var touch = null;
+    var lastTouch = { button: null, time: 0 };
+
+    var app = document.getElementById('app');
+    var shell = document.getElementById('shell');
+    var gear = document.getElementById('gear');
+    var overlay = document.getElementById('overlay');
+    var closeButton = document.getElementById('close-settings');
+    var robot = document.getElementById('robot');
+    var expression = document.getElementById('expression');
+    var number = document.getElementById('number');
+    var message = document.getElementById('message');
+    var progress = document.getElementById('progress');
+    var progressDots = progress.querySelectorAll('.progress-dot');
+    var progressCount = document.getElementById('progress-count');
+    var controls = document.getElementById('controls');
+    var digits = document.getElementById('digits').querySelectorAll('button');
+    var operators = document.getElementById('operators');
+    var opButtons = operators.querySelectorAll('button');
+    var opSettings = document.getElementById('op-settings').querySelectorAll('button');
+    var rangeSettings = document.getElementById('range-settings').querySelectorAll('button');
+    var modalButtons = overlay.querySelectorAll('button');
+    var equals = document.getElementById('equals');
+    var restartButton = document.getElementById('restart');
+
+    function loadSettings() {
+      var defaults = { ops: { add: true, sub: true, mul: false, div: false }, limit: 20, sound: false };
+      var saved;
+      try {
+        saved = JSON.parse(window.localStorage.getItem(storageKey));
+      } catch (ignored) {
+        // Storage can be unavailable in private browsing.
+      }
+      if (!saved || typeof saved !== 'object') {
+        return defaults;
+      }
+      kinds.forEach(function (kind) {
+        if (saved.ops && typeof saved.ops[kind] === 'boolean') {
+          defaults.ops[kind] = saved.ops[kind];
+        }
+      });
+      if (saved.limit === 10 || saved.limit === 20 || saved.limit === 100) {
+        defaults.limit = saved.limit;
+      }
+      defaults.sound = saved.sound === true;
+      return defaults;
+    }
+
+    function saveSettings() {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(settings));
+      } catch (ignored) {
+        // The settings still work for the current session.
+      }
+    }
+
+    function freshCalculator() {
+      return { input: '', left: null, op: '', result: null, history: '' };
+    }
+
+    function formatNumber(value) {
+      var rounded = Math.round(value * 1000) / 1000;
+      return (rounded === value ? '' : '≈ ') + String(rounded).replace('.', ',');
+    }
+
+    function calculate(a, op, b) {
+      switch (op) {
+        case 'add': return a + b;
+        case 'sub': return a - b;
+        case 'mul': return a * b;
+        case 'div': return b === 0 ? null : a / b;
+      }
+    }
+
+    function enabledKinds() {
+      return kinds.filter(function (kind) { return settings.ops[kind]; });
+    }
+
+    function randomInt(min, max) {
+      return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
+    function makeTask(kind, limit) {
+      var a;
+      var b;
+      if (kind === 'add') {
+        a = randomInt(1, limit - 1);
+        b = randomInt(1, limit - a);
+      } else if (kind === 'sub') {
+        a = randomInt(1, limit);
+        b = randomInt(1, a);
+      } else {
+        b = randomInt(1, Math.min(10, limit));
+        a = randomInt(1, Math.min(10, Math.floor(limit / b)));
+        if (kind === 'div') {
+          a = a * b;
+        }
+      }
+      return { a: a, b: b, op: kind, answer: calculate(a, kind, b) };
+    }
+
+    function nextTask() {
+      var enabled = enabledKinds();
+      var previous = game.task;
+      var task = null;
+      var attempt;
+      if (gameTimer !== null) {
+        window.clearTimeout(gameTimer);
+        gameTimer = null;
+      }
+      if (enabled.length) {
+        for (attempt = 0; attempt < 8; attempt += 1) {
+          task = makeTask(enabled[randomInt(0, enabled.length - 1)], settings.limit);
+          if (!previous || task.a !== previous.a || task.b !== previous.b || task.op !== previous.op) {
+            break;
+          }
+        }
+      }
+      game.task = task;
+      game.input = '';
+      game.waiting = false;
+    }
+
+    function updateText(element, value) {
+      if (element.textContent !== value) {
+        element.textContent = value;
+      }
+    }
+
+    function pressed(button, active) {
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+
+    function render() {
+      var playing = mode === 'game';
+      var won = playing && game.parts === 8;
+      var gameUnavailable = playing && !game.task;
+      var value;
+      var line;
+      var note = feedback;
+      var lastOp = null;
+      var i;
+
+      if (playing) {
+        line = game.task ? game.task.a + ' ' + symbols[game.task.op] + ' ' + game.task.b + ' =' : '';
+        value = game.input || '?';
+        if (won) {
+          note = 'Geschafft!';
+        } else if (gameUnavailable) {
+          note = 'Rechenart einschalten';
+        }
+      } else {
+        line = calc.op ? formatNumber(calc.left) + ' ' + symbols[calc.op] : calc.history;
+        value = calc.result === null ? (calc.input || (calc.op ? '?' : '0')) : formatNumber(calc.result);
+      }
+      updateText(expression, line);
+      updateText(number, value);
+      number.className = 'number' + (value.length > 4 ? ' compact' : '') + (value === '?' ? ' placeholder' : '');
+      updateText(message, note);
+      message.hidden = !note;
+      updateText(document.getElementById('keypad-title'), playing ? 'Deine Antwort' : 'Rechnen');
+      updateText(document.getElementById('range-label'), 'Bis ' + settings.limit);
+      pressed(document.getElementById('calc-mode'), !playing);
+      pressed(document.getElementById('game-mode'), playing);
+
+      controls.hidden = won;
+      restartButton.hidden = !won;
+      operators.hidden = playing || !enabledKinds().length;
+      for (i = 0; i < opButtons.length; i += 1) {
+        opButtons[i].hidden = !settings.ops[kinds[i]];
+        opButtons[i].className = 'key';
+        pressed(opButtons[i], !playing && calc.op === kinds[i]);
+        if (settings.ops[kinds[i]]) {
+          lastOp = opButtons[i];
+        }
+      }
+      if (lastOp) {
+        lastOp.className = 'key last';
+      }
+      for (i = 0; i < digits.length; i += 1) {
+        digits[i].disabled = gameUnavailable;
+      }
+      updateText(equals, playing ? '✓' : '=');
+      equals.setAttribute('aria-label', playing ? 'Antwort prüfen' : 'Gleich');
+
+      progress.hidden = !playing;
+      progress.setAttribute('aria-label', game.parts + ' von 8 Teilen');
+      updateText(progressCount, game.parts + ' / 8');
+      for (i = 0; i < progressDots.length; i += 1) {
+        progressDots[i].className = i < game.parts ? 'progress-dot earned' : 'progress-dot';
+        document.getElementById('part-' + i).setAttribute('class', playing && i >= game.parts ? 'part missing' : 'part');
+      }
+    }
+
+    function cheer(big) {
+      robot.className = 'robot';
+      // Flush the previous animation so two quick answers can both animate.
+      robot.getBoundingClientRect();
+      robot.className = big ? 'robot celebrate' : 'robot happy';
+      beep(big);
+    }
+
+    function beep(big) {
+      if (!settings.sound) {
+        return;
+      }
+      try {
+        var Context = window.webkitAudioContext || window.AudioContext;
+        if (!Context) {
+          return;
+        }
+        if (!audio) {
+          audio = new Context();
+        }
+        var oscillator = audio.createOscillator();
+        var gain = audio.createGain();
+        var now = audio.currentTime;
+        var end = now + (big ? .33 : .15);
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(520, now);
+        oscillator.frequency.setValueAtTime(big ? 784 : 660, now + .065);
+        gain.gain.setValueAtTime(.001, now);
+        gain.gain.exponentialRampToValueAtTime(.10, now + .02);
+        gain.gain.exponentialRampToValueAtTime(.001, end);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.onended = function () {
+          try {
+            oscillator.disconnect();
+            gain.disconnect();
+          } catch (ignored) {}
+        };
+        oscillator.start(now);
+        oscillator.stop(end);
+      } catch (ignored) {
+        // Audio is optional on every device.
+      }
+    }
+
+    function appendDigit(input, digit) {
+      var candidate = input === '0' ? digit : input + digit;
+      if (Number(candidate) > settings.limit) {
+        feedback = 'Nur bis ' + settings.limit;
+        return input;
+      }
+      return candidate;
+    }
+
+    function chooseOperator(op) {
+      if (calc.op && calc.input) {
+        if (!showResult()) {
+          return;
+        }
+      }
+      if (calc.result !== null || calc.input || calc.left === null) {
+        calc.left = calc.result === null ? Number(calc.input) : calc.result;
+      }
+      calc.op = op;
+      calc.result = null;
+      calc.input = '';
+      calc.history = '';
+    }
+
+    function showResult() {
+      if (!calc.op || !calc.input) {
+        return false;
+      }
+      var right = Number(calc.input);
+      var result = calculate(calc.left, calc.op, right);
+      if (result !== null && result > .5 && Math.abs(result - Math.round(result)) < 1e-12) {
+        result = Math.round(result);
+      }
+      if (result === null || result < 0) {
+        feedback = 'Das geht noch nicht';
+        return false;
+      }
+      if (result > settings.limit) {
+        feedback = 'Nur bis ' + settings.limit;
+        return false;
+      }
+      calc.history = formatNumber(calc.left) + ' ' + symbols[calc.op] + ' ' + right + ' =';
+      calc.left = null;
+      calc.op = '';
+      calc.input = '';
+      calc.result = result;
+      return true;
+    }
+
+    function checkGame() {
+      if (!game.input) {
+        return;
+      }
+      if (Number(game.input) !== game.task.answer) {
+        feedback = 'Probier nochmal';
+        game.input = '';
+        return;
+      }
+      game.parts += 1;
+      game.waiting = true;
+      cheer(game.parts === 8);
+      if (game.parts < 8) {
+        feedback = 'Richtig!';
+        gameTimer = window.setTimeout(function () {
+          nextTask();
+          if (mode === 'game') {
+            feedback = '';
+            render();
+          }
+        }, 950);
+      }
+    }
+
+    function refreshSettings() {
+      var i;
+      for (i = 0; i < opSettings.length; i += 1) {
+        pressed(opSettings[i], settings.ops[kinds[i]]);
+      }
+      for (i = 0; i < rangeSettings.length; i += 1) {
+        pressed(rangeSettings[i], Number(rangeSettings[i].getAttribute('data-action').split(':')[1]) === settings.limit);
+      }
+      pressed(document.getElementById('sound-off'), !settings.sound);
+      pressed(document.getElementById('sound-on'), settings.sound);
+    }
+
+    function openSettings() {
+      refreshSettings();
+      overlay.hidden = false;
+      closeButton.focus();
+      shell.setAttribute('aria-hidden', 'true');
+    }
+
+    function closeSettings() {
+      overlay.hidden = true;
+      shell.removeAttribute('aria-hidden');
+      gear.focus();
+    }
+
+    function changeRules() {
+      calc = freshCalculator();
+      if (game.parts < 8) {
+        nextTask();
+      }
+      feedback = '';
+    }
+
+    function activate(action) {
+      var parts = action.split(':');
+      var type = parts[0];
+      var option = parts[1];
+      var activeButton = document.activeElement;
+      if (!overlay.hidden) {
+        if (type === 'close') {
+          closeSettings();
+          return;
+        }
+        if (type === 'toggle') {
+          settings.ops[option] = !settings.ops[option];
+          changeRules();
+        } else if (type === 'range' && Number(option) !== settings.limit) {
+          settings.limit = Number(option);
+          changeRules();
+        } else if (type === 'sound') {
+          settings.sound = option === 'on';
+          if (settings.sound) {
+            beep(false);
+          }
+        }
+        saveSettings();
+        refreshSettings();
+        render();
+        return;
+      }
+      if (type === 'mode') {
+        if (mode !== option) {
+          mode = option;
+          feedback = '';
+          robot.className = 'robot';
+          if (mode === 'game' && !game.task) {
+            nextTask();
+          }
+        }
+      } else if (mode === 'game') {
+        if (type === 'restart') {
+          game.parts = 0;
+          feedback = '';
+          robot.className = 'robot';
+          nextTask();
+        } else if (!game.waiting && game.task) {
+          feedback = '';
+          if (type === 'digit') {
+            game.input = appendDigit(game.input, option);
+          } else if (type === 'clear') {
+            game.input = '';
+          } else if (type === 'equals') {
+            checkGame();
+          }
+        }
+      } else {
+        feedback = '';
+        if (type === 'digit') {
+          if (calc.result !== null) {
+            calc = freshCalculator();
+          }
+          calc.input = appendDigit(calc.input, option);
+        } else if (type === 'op' && settings.ops[option]) {
+          chooseOperator(option);
+        } else if (type === 'clear') {
+          calc = freshCalculator();
+        } else if (type === 'equals' && showResult()) {
+          cheer(false);
+        }
+      }
+      render();
+      if (mode === 'game' && game.parts === 8 && activeButton === equals) {
+        restartButton.focus();
+      } else if (type === 'restart' && activeButton === restartButton) {
+        if (game.task) {
+          digits[0].focus();
+        } else {
+          document.getElementById('game-mode').focus();
+        }
+      }
+    }
+
+    function buttonFrom(target) {
+      while (target && target !== app) {
+        if (target.nodeName === 'BUTTON' && target.hasAttribute('data-action')) {
+          return target.disabled ? null : target;
+        }
+        target = target.parentNode;
+      }
+      return null;
+    }
+
+    function isInside(button, point) {
+      var rect = button.getBoundingClientRect();
+      return point.clientX >= rect.left && point.clientX <= rect.right &&
+        point.clientY >= rect.top && point.clientY <= rect.bottom;
+    }
+
+    function cancelHold() {
+      if (holdTimer !== null) {
+        window.clearTimeout(holdTimer);
+      }
+      holdTimer = null;
+      holdSource = '';
+      gear.className = 'gear';
+    }
+
+    function startHold(source) {
+      if (!overlay.hidden || holdTimer !== null) {
+        return;
+      }
+      holdSource = source;
+      gear.className = 'gear holding';
+      holdTimer = window.setTimeout(function () {
+        cancelHold();
+        openSettings();
+      }, 3000);
+    }
+
+    function cancelTouch() {
+      touch = null;
+      if (holdSource === 'touch') {
+        cancelHold();
+      }
+    }
+
+    app.addEventListener('touchstart', function (event) {
+      var button = buttonFrom(event.target);
+      if (event.touches.length !== 1) {
+        cancelTouch();
+        return;
+      }
+      if (button) {
+        var point = event.changedTouches[0];
+        touch = { button: button, id: point.identifier, x: point.clientX, y: point.clientY };
+        if (button === gear) {
+          startHold('touch');
+        }
+      }
+    }, false);
+
+    app.addEventListener('touchmove', function (event) {
+      if (!touch) {
+        return;
+      }
+      var point = event.touches[0];
+      if (event.touches.length !== 1 || !isInside(touch.button, point) ||
+          Math.abs(point.clientX - touch.x) > 14 || Math.abs(point.clientY - touch.y) > 14) {
+        cancelTouch();
+      }
+    }, false);
+
+    app.addEventListener('touchend', function (event) {
+      var button = buttonFrom(event.target);
+      var point = event.changedTouches[0];
+      var tracked = touch;
+      cancelTouch();
+      if (!button) {
+        return;
+      }
+      // Suppress Safari's synthetic click and dispatch the tap immediately.
+      event.preventDefault();
+      lastTouch = { button: button, time: Date.now() };
+      if (button !== gear && tracked && tracked.button === button && point.identifier === tracked.id &&
+          !event.touches.length && isInside(button, point)) {
+        activate(button.getAttribute('data-action'));
+      }
+    }, false);
+
+    app.addEventListener('touchcancel', cancelTouch, false);
+    app.addEventListener('gesturestart', function (event) { event.preventDefault(); }, false);
+    app.addEventListener('contextmenu', function (event) {
+      if (buttonFrom(event.target)) {
+        event.preventDefault();
+      }
+    }, false);
+
+    app.addEventListener('click', function (event) {
+      var button = buttonFrom(event.target);
+      if (!button || button === gear) {
+        return;
+      }
+      if (button === lastTouch.button && Date.now() - lastTouch.time < 650 && event.detail !== 0) {
+        return;
+      }
+      activate(button.getAttribute('data-action'));
+    }, false);
+
+    gear.addEventListener('mousedown', function (event) {
+      if (event.button === 0 && !(lastTouch.button === gear && Date.now() - lastTouch.time < 650)) {
+        startHold('mouse');
+      }
+    }, false);
+    gear.addEventListener('mouseleave', function () {
+      if (holdSource === 'mouse') {
+        cancelHold();
+      }
+    }, false);
+    window.addEventListener('mouseup', function () {
+      if (holdSource === 'mouse') {
+        cancelHold();
+      }
+    }, false);
+    window.addEventListener('blur', function () {
+      cancelTouch();
+      cancelHold();
+      heldKey = 0;
+    }, false);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        cancelTouch();
+        cancelHold();
+        heldKey = 0;
+      }
+    }, false);
+
+    function holdKey(event) {
+      return event.keyCode === 13 || event.keyCode === 32;
+    }
+
+    document.addEventListener('keydown', function (event) {
+      if (holdKey(event)) {
+        if (heldKey === event.keyCode) {
+          event.preventDefault();
+        } else if (event.target === gear && !heldKey) {
+          event.preventDefault();
+          heldKey = event.keyCode;
+          startHold('keyboard');
+        }
+      }
+    }, true);
+    gear.addEventListener('blur', function () {
+      if (holdSource === 'keyboard') {
+        cancelHold();
+      }
+    }, false);
+    // A key released after unlocking may now target the focused dialog button.
+    document.addEventListener('keyup', function (event) {
+      if (heldKey && event.keyCode === heldKey) {
+        event.preventDefault();
+        heldKey = 0;
+        if (holdSource === 'keyboard') {
+          cancelHold();
+        }
+      }
+    }, true);
+
+    overlay.addEventListener('keydown', function (event) {
+      if (event.keyCode === 27) {
+        event.preventDefault();
+        closeSettings();
+      } else if (event.keyCode === 9) {
+        var first = modalButtons[0];
+        var last = modalButtons[modalButtons.length - 1];
+        if (event.shiftKey && event.target === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    }, false);
+
+    render();
+  }());
+  </script>
+</body>
+</html>
