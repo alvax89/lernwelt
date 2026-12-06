@@ -11,217 +11,407 @@
   <title>Lernwelt</title>
   <style>
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      background: #f8f4e9;
-      color: #183838;
-      font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    html { min-height: 100%; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: #5c94fc; color: #0b1a40; font: bold 16px "Courier New", Courier, monospace; }
+    svg { display: block; image-rendering: -webkit-optimize-contrast; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; image-rendering: pixelated; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .world { position: relative; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 100%; overflow: hidden; }
+    .sky { position: absolute; top: 0; left: 0; right: 0; height: 390px; pointer-events: none; }
+    .cloud { position: absolute; width: 112px; height: 20px; background: #fcfcfc; -webkit-box-shadow: 0 7px #3cbcfc, -12px 0 #fcfcfc, 12px 0 #fcfcfc; box-shadow: 0 7px #3cbcfc, -12px 0 #fcfcfc, 12px 0 #fcfcfc; }
+    .cloud:before { content: ""; position: absolute; bottom: 100%; left: 19px; width: 58px; height: 14px; background: #fcfcfc; -webkit-box-shadow: 12px -12px #fcfcfc; box-shadow: 12px -12px #fcfcfc; }
+    .cloud-one { top: 101px; left: 9%; }
+    .cloud-two { top: 166px; right: 8%; -webkit-transform: scale(.82); transform: scale(.82); }
+    .cloud-three { top: 320px; left: -36px; -webkit-transform: scale(.8); transform: scale(.8); }
+    .cloud-four { top: 74px; left: 61%; -webkit-transform: scale(.56); transform: scale(.56); }
+    .shell { position: relative; width: 100%; max-width: 1152px; margin: auto; padding: 72px 32px 70px; }
+    .pixel {
+      border: 4px solid #0b1a40;
+      -webkit-box-shadow: inset 4px 4px rgba(255,255,255,.52), inset -4px -4px rgba(11,26,64,.24), 0 6px #0b1a40;
+      box-shadow: inset 4px 4px rgba(255,255,255,.52), inset -4px -4px rgba(11,26,64,.24), 0 6px #0b1a40;
     }
-    .shell {
-      width: 100%;
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 36px 28px;
+    .pixel:active { -webkit-transform: translateY(4px); transform: translateY(4px); }
+    .pixel:focus { outline: 3px solid #fcfcfc; outline-offset: 3px; }
+    .sound {
+      position: absolute; z-index: 1; top: 16px; right: 20px; width: 80px; height: 80px; padding: 14px;
+      -webkit-appearance: none; border-radius: 0; cursor: pointer; background: #f8d830; color: #0b1a40;
     }
-    .hero {
-      margin: 0 0 24px;
-      padding: 26px 14px 30px;
-      border: 2px solid #bad9ce;
-      border-radius: 32px;
-      background-color: #ddf1e8;
-      background-image: radial-gradient(circle, #b6dace 1px, transparent 1.6px);
-      background-size: 22px 22px;
-      text-align: center;
-    }
-    .hero-robot {
-      display: block;
-      width: 100%;
-      max-width: 270px;
-      height: 192px;
-      margin: 0 auto 10px;
-    }
-    h1 {
-      margin: 0;
-      font-size: 56px;
-      font-weight: 800;
-      line-height: 1.04;
-      letter-spacing: -.045em;
-    }
+    .sound svg { width: 100%; height: 100%; }
+    .sound .muted, .sound.is-off .waves { display: none; }
+    .sound.is-off .muted { display: block; }
+    .hero { position: relative; margin: 0 auto 45px; text-align: center; }
+    .robot { width: 152px; height: 152px; margin: 0 auto 12px; }
+    h1 { margin: 0; color: #fcfcfc; font-size: 76px; line-height: 1.04; letter-spacing: -.055em; text-shadow: 5px 5px #0b1a40, 0 5px #0b1a40, 5px 0 #0b1a40; }
+    .tiles { display: -webkit-flex; display: flex; margin: 0 -9px; }
     .tile {
-      min-width: 0;
-      min-height: 146px;
-      border: 2px solid;
-      border-bottom-width: 5px;
-      border-radius: 28px;
-      font-size: 24px;
-      font-weight: 800;
-      line-height: 1.15;
+      display: block; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; margin: 0 9px; padding: 13px;
+      color: #0b1a40; text-decoration: none;
     }
-    .tile, .tile-row {
-      display: -webkit-flex;
-      display: flex;
+    .tile-calc { background: #f8d830; }
+    .tile-compare { background: #58d854; }
+    .tile-chess { background: #9878f8; }
+    .display { height: 119px; border: 3px solid #0b1a40; background: #0b1a40; }
+    .display svg { width: 100%; height: 100%; }
+    .tile-label { min-height: 76px; padding: 13px 2px 4px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .tile-title { -webkit-flex: 1; flex: 1; font-size: 23px; letter-spacing: -.055em; line-height: 1.05; }
+    .tile-arrow { -webkit-flex: none; flex: none; width: 19px; height: 19px; margin-left: 5px; }
+    .ground { min-height: 54px; border-top: 4px solid #0b1a40; }
+    .grass { height: 12px; background: #58d854; border-bottom: 4px solid #00a800; }
+    .soil {
+      height: 38px; background-color: #c84c0c;
+      background-image: -webkit-repeating-linear-gradient(0deg, transparent 0, transparent 29px, rgba(11,26,64,.44) 29px, rgba(11,26,64,.44) 33px), -webkit-repeating-linear-gradient(90deg, #fc9838 0, #fc9838 3px, transparent 3px, transparent 35px, rgba(11,26,64,.44) 35px, rgba(11,26,64,.44) 39px);
+      background-image: repeating-linear-gradient(0deg, transparent 0, transparent 29px, rgba(11,26,64,.44) 29px, rgba(11,26,64,.44) 33px), repeating-linear-gradient(90deg, #fc9838 0, #fc9838 3px, transparent 3px, transparent 35px, rgba(11,26,64,.44) 35px, rgba(11,26,64,.44) 39px);
     }
-    .tile {
-      -webkit-align-items: center;
-      align-items: center;
+    @media (orientation: portrait) and (min-width: 650px) {
+      .hero { margin-bottom: 60px; }
+      .robot { width: 176px; height: 176px; }
+      .display { height: 126px; }
+      .tile-title { font-size: 22px; }
     }
-    .tile-active {
-      margin-bottom: 18px;
-      padding: 20px 22px;
-      border-color: #103c39;
-      background: #174e4b;
-      color: #fffdf7;
-      font-size: 30px;
-      text-decoration: none;
-      -webkit-tap-highlight-color: rgba(255, 213, 110, .28);
-    }
-    .tile-active:active { background: #103c39; }
-    .tile-active:focus { outline: 3px solid #174e4b; outline-offset: 4px; }
-    .tile-title {
-      -webkit-flex: 1;
-      flex: 1;
-    }
-    .tile-robot, .tile-arrow {
-      display: block;
-      -webkit-flex: none;
-      flex: none;
-    }
-    .tile-robot {
-      width: 76px;
-      height: 76px;
-      margin-right: 18px;
-      border: 2px solid #eabb56;
-      border-radius: 21px;
-      background: #ffd56e;
-    }
-    .tile-arrow {
-      width: 46px;
-      height: 46px;
-      margin-left: 10px;
-    }
-    .tile-placeholder {
-      -webkit-flex: 1;
-      flex: 1;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      -webkit-justify-content: center;
-      justify-content: center;
-      padding: 12px 8px;
-      border-color: #dedbd0;
-      background: #eeece4;
-      color: #545b57;
-      text-align: center;
-      pointer-events: none;
-    }
-    .tile-placeholder + .tile-placeholder { margin-left: 18px; }
-    .placeholder-icon {
-      display: block;
-      width: 42px;
-      height: 42px;
-      margin-bottom: 3px;
-    }
-    .soon {
-      margin-top: 5px;
-      padding: 3px 10px;
-      border-radius: 12px;
-      background: #dedbd0;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    @media (orientation: landscape) and (min-width: 720px) {
-      .shell {
-        display: -webkit-flex;
-        display: flex;
-        -webkit-align-items: center;
-        align-items: center;
-        max-width: 1060px;
-      }
-      .hero {
-        width: 39%;
-        margin: 0 24px 0 0;
-      }
-      .tiles {
-        min-width: 0;
-        -webkit-flex: 1;
-        flex: 1;
-      }
-    }
-    @media (max-width: 480px) {
-      .shell { padding: 20px 14px 24px; }
-      .hero { margin-bottom: 18px; padding-top: 18px; padding-bottom: 22px; }
-      .hero-robot { height: 152px; }
-      h1 { font-size: 44px; }
-      .tile { font-size: 19px; }
-      .tile-active { padding: 14px 12px; font-size: 24px; }
-      .tile-robot { width: 54px; height: 54px; margin-right: 10px; border-radius: 16px; }
-      .tile-arrow { width: 32px; height: 32px; margin-left: 6px; }
-      .tile-placeholder + .tile-placeholder { margin-left: 12px; }
+    @media (max-width: 650px) {
+      .shell { padding: 64px 18px 36px; max-width: 440px; }
+      .hero { margin-bottom: 28px; }
+      .robot { width: 107px; height: 107px; margin-bottom: 7px; }
+      h1 { font-size: 53px; }
+      .sound { right: 11px; top: 11px; }
+      .tiles { display: block; margin: 0; }
+      .tile { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 0 13px; padding: 7px; }
+      .display { -webkit-flex: none; flex: none; width: 88px; height: 68px; margin-right: 11px; }
+      .tile-label { min-height: 0; padding: 0 3px 0 0; -webkit-flex: 1; flex: 1; }
+      .tile-title { font-size: 20px; }
+      .cloud-one { left: -45px; }
+      .cloud-two { right: -39px; }
     }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="hero">
-      <svg class="hero-robot" viewBox="0 0 270 192" aria-hidden="true" focusable="false">
-        <ellipse cx="135" cy="176" rx="64" ry="9" fill="#bad9ce"/>
-        <path d="M34 58v20m-10-10h20m184 35v16m-8-8h16" fill="none" stroke="#3c786e" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="36" cy="129" r="5" fill="#3c786e"/>
-        <circle cx="236" cy="54" r="6" fill="#ffd56e" stroke="#174e4b" stroke-width="2"/>
-        <path d="M135 49V25" fill="none" stroke="#174e4b" stroke-width="9" stroke-linecap="round"/>
-        <circle cx="135" cy="17" r="9" fill="#ffcf63" stroke="#174e4b" stroke-width="4"/>
-        <rect x="49" y="80" width="31" height="48" rx="11" fill="#60988a" stroke="#174e4b" stroke-width="4"/>
-        <rect x="190" y="80" width="31" height="48" rx="11" fill="#60988a" stroke="#174e4b" stroke-width="4"/>
-        <rect x="67" y="46" width="136" height="116" rx="31" fill="#174e4b"/>
-        <path d="M94 58h82" fill="none" stroke="#3c786e" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="110" cy="94" r="13" fill="#fffdf7"/>
-        <circle cx="160" cy="94" r="13" fill="#fffdf7"/>
-        <circle cx="113" cy="96" r="5" fill="#183838"/>
-        <circle cx="157" cy="96" r="5" fill="#183838"/>
-        <path d="M115 123q20 23 40 0" fill="none" stroke="#ffd56e" stroke-width="7" stroke-linecap="round"/>
-      </svg>
-      <h1>Lernwelt</h1>
-    </header>
-
-    <div class="tiles">
-      <a class="tile tile-active" href="roboter-rechner/">
-        <svg class="tile-robot" viewBox="0 0 74 74" aria-hidden="true" focusable="false">
-          <path d="M37 24V14" fill="none" stroke="#174e4b" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="37" cy="13" r="4" fill="#174e4b"/>
-          <rect x="11" y="32" width="52" height="18" rx="6" fill="#4d8478"/>
-          <rect x="17" y="22" width="40" height="39" rx="10" fill="#174e4b"/>
-          <circle cx="30" cy="37" r="4" fill="#fffdf7"/>
-          <circle cx="44" cy="37" r="4" fill="#fffdf7"/>
-          <path d="M30 47q7 9 14 0" fill="none" stroke="#ffd56e" stroke-width="3" stroke-linecap="round"/>
+  <div class="world">
+    <div class="sky" aria-hidden="true"><i class="cloud cloud-one"></i><i class="cloud cloud-two"></i><i class="cloud cloud-three"></i><i class="cloud cloud-four"></i></div>
+    <button class="sound pixel" id="sound" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M1 6h3V5h2V4h1V3h2v10H7v-1H6v-1H4v-1H1z"/>
+          <path class="waves" fill="currentColor" d="M10 6h2v4h-2zM13 4h2v2h-2zM14 6h2v4h-2zM13 10h2v2h-2z"/>
+          <path class="muted" fill="#e40058" d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/>
+        </svg></button>
+    <main class="shell">
+      <header class="hero">
+        <svg class="robot" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="15" width="12" height="1" fill="#5c94fc"/>
+          <rect x="7" y="0" width="4" height="2" fill="#0b1a40"/><rect x="8" y="0" width="2" height="2" fill="#f8d830"/>
+          <rect x="8" y="2" width="1" height="3" fill="#e40058"/>
+          <rect x="4" y="3" width="8" height="8" fill="#0b1a40"/><rect x="3" y="4" width="10" height="6" fill="#0b1a40"/>
+          <rect x="2" y="6" width="12" height="3" fill="#0b1a40"/><rect x="2" y="7" width="12" height="1" fill="#2038ec"/>
+          <rect x="4" y="4" width="8" height="6" fill="#3cbcfc"/><rect x="5" y="4" width="6" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="9" width="8" height="1" fill="#5c94fc"/>
+          <rect x="5" y="6" width="6" height="3" fill="#0b1a40"/><rect x="5" y="6" width="6" height="2" fill="#fcfcfc"/>
+          <rect x="6" y="7" width="1" height="1" fill="#0b1a40"/><rect x="9" y="7" width="1" height="1" fill="#0b1a40"/>
+          <rect x="4" y="10" width="8" height="5" fill="#0b1a40"/><rect x="3" y="11" width="10" height="3" fill="#0b1a40"/>
+          <rect x="5" y="11" width="6" height="3" fill="#2038ec"/><rect x="4" y="12" width="1" height="1" fill="#3cbcfc"/><rect x="11" y="12" width="1" height="1" fill="#3cbcfc"/>
+          <rect x="7" y="11" width="2" height="2" fill="#58d854"/><rect x="7" y="11" width="1" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="14" width="3" height="1" fill="#2038ec"/><rect x="9" y="14" width="3" height="1" fill="#2038ec"/>
         </svg>
-        <span class="tile-title">Roboter-Rechner</span>
-        <svg class="tile-arrow" viewBox="0 0 46 46" aria-hidden="true" focusable="false">
-          <circle cx="23" cy="23" r="23" fill="#ffcf63"/>
-          <path d="M19 14l12 9-12 9z" fill="#174e4b" stroke="#174e4b" stroke-width="2" stroke-linejoin="round"/>
-        </svg>
-      </a>
+        <h1>Lernwelt</h1>
+      </header>
+      <nav class="tiles" aria-label="Spiele">
+        <a class="tile tile-calc pixel" href="roboter-rechner/">
+          <div class="display" aria-hidden="true">
+            <svg viewBox="0 0 32 20" shape-rendering="crispEdges" focusable="false">
+              <rect x="9" y="1" width="14" height="18" fill="#0b1a40"/><rect x="10" y="2" width="12" height="16" fill="#3cbcfc"/>
+              <rect x="10" y="2" width="12" height="1" fill="#fcfcfc"/><rect x="21" y="4" width="1" height="14" fill="#2038ec"/>
+              <rect x="12" y="4" width="8" height="4" fill="#0b1a40"/><rect x="13" y="5" width="6" height="2" fill="#58d854"/>
+              <rect x="13" y="10" width="6" height="7" fill="#0b1a40"/><rect x="15" y="11" width="2" height="5" fill="#f8d830"/><rect x="14" y="13" width="4" height="1" fill="#f8d830"/>
+              <rect x="4" y="7" width="2" height="2" fill="#3cbcfc"/><rect x="26" y="11" width="2" height="2" fill="#f8d830"/>
+            </svg>
+          </div>
+          <span class="tile-label"><span class="tile-title">Roboter-Rechner</span><svg class="tile-arrow" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#0b1a40" d="M2 1h2v1h2v1h2v1h1v2H8v1H6v1H4v1H2z"/></svg></span>
+        </a>
+        <a class="tile tile-compare pixel" href="zahl-groesser/">
+          <div class="display" aria-hidden="true">
+            <svg viewBox="0 0 17 7" shape-rendering="crispEdges" focusable="false">
+              <path fill="#fcfcfc" d="M1 1h3v2H3v1H2v2H1V4h1V3h1V2H1z"/>
+              <path fill="#f8d830" d="M7 1h1v1h1v1h1v1H9v1H8v1H7V5h1V4h1V3H8V2H7z"/>
+              <path fill="#fcfcfc" d="M13 1h3v5h-3V5h2V4h-2V3h2V2h-2z"/>
+            </svg>
+          </div>
+          <span class="tile-label"><span class="tile-title">Welche Zahl ist grösser?</span><svg class="tile-arrow" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#0b1a40" d="M2 1h2v1h2v1h2v1h1v2H8v1H6v1H4v1H2z"/></svg></span>
+        </a>
+        <a class="tile tile-chess pixel" href="figuren-schule/">
+          <div class="display" aria-hidden="true">
+            <svg viewBox="0 0 32 20" shape-rendering="crispEdges" focusable="false">
+              <rect x="3" y="4" width="26" height="12" fill="#9878f8"/><path fill="#2038ec" d="M3 4h6v6H3zM15 4h6v6h-6zM27 4h2v6h-2zM9 10h6v6H9zM21 10h6v6h-6z"/>
+              <rect x="11" y="4" width="2" height="1" fill="#0b1a40"/><rect x="14" y="4" width="4" height="1" fill="#0b1a40"/><rect x="19" y="4" width="2" height="1" fill="#0b1a40"/><rect x="11" y="5" width="10" height="1" fill="#0b1a40"/>
+              <rect x="11" y="6" width="1" height="1" fill="#0b1a40"/><rect x="12" y="6" width="2" height="1" fill="#fcfcfc"/><rect x="14" y="6" width="1" height="1" fill="#0b1a40"/><rect x="15" y="6" width="2" height="1" fill="#fcfcfc"/>
+              <rect x="17" y="6" width="1" height="1" fill="#0b1a40"/><rect x="18" y="6" width="2" height="1" fill="#fcfcfc"/><rect x="20" y="6" width="1" height="1" fill="#0b1a40"/><rect x="11" y="7" width="1" height="1" fill="#0b1a40"/>
+              <rect x="12" y="7" width="7" height="1" fill="#fcfcfc"/><rect x="19" y="7" width="1" height="1" fill="#5c94fc"/><rect x="20" y="7" width="1" height="1" fill="#0b1a40"/><rect x="12" y="8" width="1" height="1" fill="#0b1a40"/>
+              <rect x="13" y="8" width="5" height="1" fill="#fcfcfc"/><rect x="18" y="8" width="1" height="1" fill="#5c94fc"/><rect x="19" y="8" width="1" height="1" fill="#0b1a40"/><rect x="13" y="9" width="1" height="1" fill="#0b1a40"/>
+              <rect x="14" y="9" width="3" height="1" fill="#fcfcfc"/><rect x="17" y="9" width="1" height="1" fill="#5c94fc"/><rect x="18" y="9" width="1" height="1" fill="#0b1a40"/><rect x="13" y="10" width="1" height="1" fill="#0b1a40"/>
+              <rect x="14" y="10" width="3" height="1" fill="#fcfcfc"/><rect x="17" y="10" width="1" height="1" fill="#5c94fc"/><rect x="18" y="10" width="1" height="1" fill="#0b1a40"/><rect x="13" y="11" width="1" height="1" fill="#0b1a40"/>
+              <rect x="14" y="11" width="3" height="1" fill="#fcfcfc"/><rect x="17" y="11" width="1" height="1" fill="#5c94fc"/><rect x="18" y="11" width="1" height="1" fill="#0b1a40"/><rect x="13" y="12" width="1" height="1" fill="#0b1a40"/>
+              <rect x="14" y="12" width="3" height="1" fill="#fcfcfc"/><rect x="17" y="12" width="1" height="1" fill="#5c94fc"/><rect x="18" y="12" width="1" height="1" fill="#0b1a40"/><rect x="12" y="13" width="1" height="1" fill="#0b1a40"/>
+              <rect x="13" y="13" width="5" height="1" fill="#fcfcfc"/><rect x="18" y="13" width="1" height="1" fill="#5c94fc"/><rect x="19" y="13" width="1" height="1" fill="#0b1a40"/><rect x="11" y="14" width="1" height="1" fill="#0b1a40"/>
+              <rect x="12" y="14" width="7" height="1" fill="#fcfcfc"/><rect x="19" y="14" width="1" height="1" fill="#5c94fc"/><rect x="20" y="14" width="1" height="1" fill="#0b1a40"/><rect x="11" y="15" width="1" height="1" fill="#0b1a40"/>
+              <rect x="12" y="15" width="8" height="1" fill="#5c94fc"/><rect x="20" y="15" width="1" height="1" fill="#0b1a40"/><rect x="11" y="16" width="10" height="1" fill="#0b1a40"/>
+            </svg>
+          </div>
+          <span class="tile-label"><span class="tile-title">Figuren-Schule</span><svg class="tile-arrow" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path fill="#0b1a40" d="M2 1h2v1h2v1h2v1h1v2H8v1H6v1H4v1H2z"/></svg></span>
+        </a>
+      </nav>
+    </main>
+    <footer class="ground" aria-hidden="true"><div class="grass"></div><div class="soil"></div></footer>
+  </div>
+  <script>
+/* === LERNWELT SOUND v1 === */
+(function (window, document) {
+  'use strict';
 
-      <div class="tile-row">
-        <div class="tile tile-placeholder">
-          <svg class="placeholder-icon" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-            <rect x="5" y="5" width="34" height="34" rx="8" fill="none" stroke="#747b75" stroke-width="2.5"/>
-            <circle cx="14" cy="14" r="2.8" fill="#747b75"/>
-            <circle cx="22" cy="22" r="2.8" fill="#747b75"/>
-            <circle cx="30" cy="30" r="2.8" fill="#747b75"/>
-          </svg>
-          <span>Zählen</span>
-          <span class="soon">bald</span>
-        </div>
-        <div class="tile tile-placeholder">
-          <svg class="placeholder-icon" viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-            <path d="M12 33h20l2 5H10l2-5zM15 33c0-8 9-9 9-15l-5 4-6-2 5-10V6l6 3c7 1 8 9 8 24" fill="none" stroke="#747b75" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="23" cy="13" r="1.4" fill="#747b75"/>
-          </svg>
-          <span>Schach-Rätsel</span>
-          <span class="soon">bald</span>
-        </div>
-      </div>
-    </div>
-  </main>
+  var Context = window.webkitAudioContext || window.AudioContext;
+  var key = 'lernwelt-sound';
+  var rate = 22050;
+  var notes = {
+    tap: [[440, .045, .12]],
+    ok: [[523, .08, .23], [784, .14, .25]],
+    win: [[523, .09, .22], [659, .09, .23], [784, .09, .24], [1047, .23, .25]],
+    soft: [[330, .12, .045], [294, .16, .035]],
+    step: [[392, .055, .12], [523, .085, .15]]
+  };
+  var enabled = true;
+  var unlocked = false;
+  var context;
+  var voice;
+  var media = {};
+  var playingMedia;
+
+  try {
+    var saved = window.localStorage.getItem(key);
+    enabled = saved !== 'off' && saved !== '0';
+  } catch (ignored) {}
+
+  function ignoreRejection(result) {
+    if (result && result.catch) {
+      result.catch(function () {});
+    }
+  }
+
+  function resume() {
+    if (context.state !== 'running' && context.resume) {
+      ignoreRejection(context.resume());
+    }
+  }
+
+  function start(source, time) {
+    if (source.start) { source.start(time); }
+    else { source.noteOn(time); }
+  }
+
+  function stop(source, time) {
+    if (source.stop) { source.stop(time); }
+    else { source.noteOff(time); }
+  }
+
+  function bytes(value, size) {
+    var result = '';
+    var index;
+    for (index = 0; index < size; index += 1) {
+      result += String.fromCharCode((value >>> (index * 8)) & 255);
+    }
+    return result;
+  }
+
+  function attack(volume) { return volume < .05 ? .024 : .006; }
+
+  function wav(sequence) {
+    var data = [];
+    var index;
+    for (index = 0; index < 256; index += 1) { data.push('\x80'); }
+    sequence.forEach(function (note) {
+      var count = Math.round(note[1] * rate);
+      var rise = attack(note[2]) * rate;
+      var sample;
+      for (sample = 0; sample < count; sample += 1) {
+        var envelope = Math.min(sample / rise, (count - 1 - sample) / (count - rise));
+        var square = (sample * note[0] / rate) % 1 < .5 ? 1 : -1;
+        data.push(String.fromCharCode(128 + Math.round(127 * note[2] * envelope * square)));
+      }
+    });
+    var padding = data.length % 2 ? '\x00' : '';
+    return 'data:audio/wav;base64,' + window.btoa(
+      'RIFF' + bytes(36 + data.length + padding.length, 4) + 'WAVEfmt ' + bytes(16, 4) +
+      bytes(1, 2) + bytes(1, 2) + bytes(rate, 4) + bytes(rate, 4) +
+      bytes(1, 2) + bytes(8, 2) + 'data' + bytes(data.length, 4) + data.join('') + padding
+    );
+  }
+
+  function rewind(audio) {
+    try { audio.currentTime = 0; } catch (ignored) {}
+  }
+
+  function pause(audio) {
+    try { audio.pause(); } catch (ignored) {}
+    rewind(audio);
+  }
+
+  function unlock() {
+    if (Context) {
+      try {
+        if (!context) { context = new Context(); }
+        resume();
+        if (unlocked) { return; }
+        // Derselbe stille Startpuffer wie im Roboter-Rechner.
+        var buffer = context.createBuffer(1, 1, rate);
+        var source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.onended = function () { source.disconnect(); };
+        start(source, 0);
+        unlocked = true;
+      } catch (ignored) {}
+      return;
+    }
+    if (unlocked || !window.Audio || !window.btoa) { return; }
+    unlocked = true;
+    Object.keys(notes).forEach(function (name) {
+      var audio;
+      try {
+        audio = new window.Audio();
+        audio.preload = 'auto';
+        audio.src = wav(notes[name]);
+        media[name] = audio;
+        // Jede WAV-Datei beginnt mit Stille. Priming und Pause bleiben in der Tippgeste.
+        ignoreRejection(audio.play());
+      } catch (ignored) {}
+      if (audio) { pause(audio); }
+    });
+  }
+
+  function disconnect(current) {
+    if (voice === current) { voice = null; }
+    try { current.oscillator.disconnect(); } catch (ignored) {}
+    try { current.gain.disconnect(); } catch (ignored) {}
+  }
+
+  function stopVoice() {
+    if (!voice) { return; }
+    var current = voice;
+    current.oscillator.onended = null;
+    try { stop(current.oscillator, context.currentTime); } catch (ignored) {}
+    disconnect(current);
+  }
+
+  function playContext(sequence) {
+    var current;
+    try {
+      resume();
+      stopVoice();
+      var oscillator = context.createOscillator();
+      var gain = context.createGain ? context.createGain() : context.createGainNode();
+      var begin = context.currentTime + .005;
+      var end = begin;
+      var level = gain.gain;
+      current = { oscillator: oscillator, gain: gain };
+      oscillator.type = 'square';
+      level.value = 0;
+      level.setValueAtTime(0, begin);
+      sequence.forEach(function (note) {
+        oscillator.frequency.setValueAtTime(note[0], end);
+        level.linearRampToValueAtTime(note[2], end + attack(note[2]));
+        end += note[1];
+        level.linearRampToValueAtTime(0, end);
+      });
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.onended = function () { disconnect(current); };
+      voice = current;
+      start(oscillator, begin);
+      stop(oscillator, end);
+    } catch (ignored) {
+      if (current) { disconnect(current); }
+    }
+  }
+
+  function play(name) {
+    if (!enabled || !unlocked || !Object.prototype.hasOwnProperty.call(notes, name)) { return; }
+    if (Context) {
+      playContext(notes[name]);
+    } else if (media[name]) {
+      if (playingMedia) { pause(playingMedia); }
+      playingMedia = media[name];
+      rewind(playingMedia);
+      try { ignoreRejection(playingMedia.play()); } catch (ignored) {}
+    }
+  }
+
+  function setEnabled(value) {
+    enabled = !!value;
+    if (!enabled) {
+      stopVoice();
+      if (playingMedia) { pause(playingMedia); playingMedia = null; }
+    }
+    try { window.localStorage.setItem(key, enabled ? 'on' : 'off'); } catch (ignored) {}
+  }
+
+  window.LWSound = {
+    unlock: unlock,
+    play: play,
+    setEnabled: setEnabled,
+    isEnabled: function () { return enabled; }
+  };
+  document.addEventListener('touchend', unlock, true);
+  document.addEventListener('click', unlock, true);
+}(window, document));
+/* === ENDE SOUND === */
+
+    var world = document.querySelector('.world');
+    var soundButton = document.getElementById('sound');
+    function fitHeight() {
+      world.style.minHeight = window.innerHeight + 'px';
+    }
+    function redrawSound() {
+      var on = LWSound.isEnabled();
+      soundButton.className = 'sound pixel' + (on ? '' : ' is-off');
+      soundButton.setAttribute('aria-pressed', String(on));
+    }
+    function bindTap(node, callback) {
+      var lastTouch = 0;
+      var start;
+      node.addEventListener('touchstart', function (event) {
+        start = event.touches.length === 1 ? event.touches[0] : null;
+      }, false);
+      node.addEventListener('touchcancel', function () { start = null; }, false);
+      node.addEventListener('touchend', function (event) {
+        if (event.changedTouches.length !== 1 || !start) return;
+        var end = event.changedTouches[0];
+        var tap = Math.abs(end.clientX - start.clientX) < 16 && Math.abs(end.clientY - start.clientY) < 16;
+        start = null;
+        if (!tap) return;
+        event.preventDefault();
+        lastTouch = Date.now();
+        callback(event);
+      }, false);
+      node.addEventListener('click', function (event) {
+        if (Date.now() - lastTouch <= 500) {
+          event.preventDefault();
+          return;
+        }
+        callback(event);
+      }, false);
+    }
+    bindTap(soundButton, function () {
+      LWSound.setEnabled(!LWSound.isEnabled());
+      redrawSound();
+      LWSound.play('tap');
+    });
+    var tiles = document.querySelectorAll('.tile');
+    for (var i = 0; i < tiles.length; i += 1) {
+      bindTap(tiles[i], function (event) {
+        if (event.type === 'touchend') window.location.assign(event.currentTarget.href);
+      });
+    }
+    document.addEventListener('gesturestart', function (event) { event.preventDefault(); }, false);
+    window.addEventListener('resize', fitHeight, false);
+    window.addEventListener('orientationchange', function () {
+      fitHeight();
+      window.setTimeout(fitHeight, 300);
+    }, false);
+    fitHeight();
+    redrawSound();
+  </script>
 </body>
 </html>
