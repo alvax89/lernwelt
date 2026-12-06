@@ -1,0 +1,1380 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>Figuren-Schule</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-height: 100%; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: #5c94fc; color: #0b1a40; font: bold 16px "Courier New", Courier, monospace; }
+    button { -webkit-appearance: none; font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
+    button, a { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    button, a, .board { touch-action: manipulation; }
+    svg { display: block; width: 100%; height: 100%; image-rendering: -webkit-optimize-contrast; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; image-rendering: pixelated; }
+    .world { position: relative; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .sky { position: absolute; top: 0; left: 0; right: 0; height: 400px; pointer-events: none; }
+    .cloud { position: absolute; width: 112px; height: 20px; background: #fcfcfc; -webkit-box-shadow: 0 7px #3cbcfc, -12px 0 #fcfcfc, 12px 0 #fcfcfc; box-shadow: 0 7px #3cbcfc, -12px 0 #fcfcfc, 12px 0 #fcfcfc; }
+    .cloud:before { content: ""; position: absolute; bottom: 100%; left: 19px; width: 58px; height: 14px; background: #fcfcfc; -webkit-box-shadow: 12px -12px #fcfcfc; box-shadow: 12px -12px #fcfcfc; }
+    .cloud-one { top: 162px; left: 5%; }
+    .cloud-two { top: 220px; right: 8%; -webkit-transform: scale(.82); transform: scale(.82); }
+    .cloud-three { top: 352px; left: -36px; -webkit-transform: scale(.8); transform: scale(.8); }
+    .cloud-four { top: 117px; left: 65%; -webkit-transform: scale(.56); transform: scale(.56); }
+    .pixel, .frame {
+      border: 4px solid #0b1a40;
+      -webkit-box-shadow: inset 4px 4px rgba(255,255,255,.52), inset -4px -4px rgba(11,26,64,.24), 0 6px #0b1a40;
+      box-shadow: inset 4px 4px rgba(255,255,255,.52), inset -4px -4px rgba(11,26,64,.24), 0 6px #0b1a40;
+    }
+    .pixel:active { -webkit-transform: translateY(4px); transform: translateY(4px); }
+    .pixel:focus { outline: 3px solid #fcfcfc; outline-offset: 3px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    .bar {
+      position: relative; z-index: 1; width: 100%; max-width: 1120px; min-height: 90px; margin: 0 auto; padding: 12px 18px;
+      display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between;
+    }
+    h1 { margin: 0 8px; text-align: center; color: #fcfcfc; font-size: 45px; line-height: .98; letter-spacing: -.055em; text-shadow: 4px 4px #0b1a40, 0 4px #0b1a40, 4px 0 #0b1a40; }
+    .icon-button { display: block; -webkit-flex: none; flex: none; width: 64px; height: 64px; padding: 11px; background: #f8d830; }
+    .home, .sound, .hint { width: 80px; height: 80px; padding: 14px; }
+    .home { background: #3cbcfc; }
+    .sound .muted, .sound.is-off .waves { display: none; }
+    .sound.is-off .muted { display: block; }
+    main { position: relative; width: 100%; -webkit-flex: 1 0 auto; flex: 1 0 auto; }
+    .menu { max-width: 870px; margin: 0 auto; padding: 4px 19px 32px; }
+    .menu-top { position: relative; height: 110px; padding-top: 6px; text-align: center; }
+    .menu-top .robot { width: 96px; height: 96px; margin: 0 auto; }
+    .gear { position: absolute; right: 9px; bottom: 12px; background: #3cbcfc; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .hold-meter { position: absolute; bottom: 4px; left: 4px; width: 0; height: 5px; background: #00a800; }
+    .holding .hold-meter { width: 48px; -webkit-transition: width 3s linear; transition: width 3s linear; }
+    .levels { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+    .level-slot { width: 33.333%; padding: 0 8px 17px; }
+    .level { position: relative; display: block; width: 100%; min-height: 142px; padding: 7px 7px 13px; background: #f8d830; }
+    .level-slot:nth-child(2) .level { background: #58d854; }
+    .level-slot:nth-child(3) .level { background: #9878f8; }
+    .level-slot:nth-child(4) .level { background: #fc9838; }
+    .level-slot:nth-child(5) .level { background: #3cbcfc; }
+    .level-slot:nth-child(6) .level { background: #5c94fc; }
+    .level-slot .locked { background: #fcfcfc !important; cursor: default; }
+    .level.locked:active { -webkit-transform: none; transform: none; }
+    .level.locked .piece-icon { opacity: .68; }
+    .piece-icon { display: block; width: 89px; height: 89px; margin: 0 auto 5px; }
+    .level-label { display: block; font-size: 26px; line-height: 1; letter-spacing: -.05em; }
+    .level-status { display: block; position: absolute; top: 7px; right: 7px; width: 34px; height: 34px; }
+    .play { max-width: 968px; margin: 0 auto; padding: 0 15px 13px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+    .board-frame { -webkit-flex: none; flex: none; width: 592px; max-width: 100%; padding: 8px; background: #2038ec; }
+    .board-wrap { position: relative; padding-top: 100%; background: #0b1a40; }
+    .board { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+    .square { position: absolute; display: block; padding: 0; border: 0; background: #fcfcfc; }
+    .square.dark { background: #fc9838; }
+    .square:focus { z-index: 1; outline: 3px dashed #0b1a40; outline-offset: -7px; }
+    .pointer-focus .square:focus { outline: none; }
+    .square:disabled { cursor: default; opacity: 1; }
+    .square.selected { background: #3cbcfc; -webkit-box-shadow: inset 0 0 0 5px #2038ec; box-shadow: inset 0 0 0 5px #2038ec; }
+    .square.selected:before { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; background: #2038ec; }
+    .point {
+      position: absolute; display: none; left: 28%; top: 28%; width: 44%; height: 44%;
+      background: #58d854; border: 3px solid #0b1a40; border-radius: 50%;
+      -webkit-box-shadow: 0 0 0 2px #fcfcfc; box-shadow: 0 0 0 2px #fcfcfc;
+    }
+    .point.shown { display: block; -webkit-animation: point-pulse .6s ease-in-out 2; animation: point-pulse .6s ease-in-out 2; }
+    .point.capture { left: 7%; top: 7%; }
+    .actor { position: absolute; top: 0; left: 0; z-index: 2; padding: 1.65%; }
+    .actor, .actor * { pointer-events: none; }
+    .actor.gliding { -webkit-transition: -webkit-transform .26s ease-in-out; transition: transform .26s ease-in-out; }
+    .actor.goal { z-index: 1; padding: 3.25%; }
+    .actor.goal.guarded { padding: 0; }
+    .actor.goal.guarded svg { position: absolute; right: 4%; bottom: 4%; width: 41%; height: 41%; z-index: 4; }
+    .actor.player { z-index: 3; }
+    .actor.goal.guarded { z-index: 4; }
+    .actor.goal.won svg { -webkit-animation: pulse .24s ease-in-out 3; animation: pulse .24s ease-in-out 3; }
+    .actor.flicked svg { -webkit-animation: flick .32s ease-in forwards; animation: flick .32s ease-in forwards; }
+    .actor.shaking svg { -webkit-animation: shake .28s ease-in-out; animation: shake .28s ease-in-out; }
+    .actor.reward { z-index: 5; padding: 1.2%; }
+    .actor.reward svg { -webkit-animation: reward .76s ease-out forwards; animation: reward .76s ease-out forwards; }
+    .actor.stop-sign { z-index: 5; }
+    .actor.stop-sign svg { position: absolute; top: 3%; right: 3%; width: 48%; height: 48%; }
+    .board.portal .square { cursor: default; }
+    .panel { -webkit-flex: 1 1 267px; flex: 1 1 267px; min-width: 0; max-width: 326px; margin: 0 0 0 22px; padding: 15px; background: #fcfcfc; }
+    .panel-face { text-align: center; }
+    .panel-face .robot { width: 104px; height: 104px; margin: 0 auto 5px; }
+    .robot [data-part] { display: none; }
+    .robot .new-part { -webkit-animation: pulse .55s steps(2, end) 3; animation: pulse .55s steps(2, end) 3; }
+    h2 { margin: 0; font-size: 31px; line-height: 1; letter-spacing: -.06em; }
+    .stats { min-height: 64px; padding: 8px 0 0; text-align: center; }
+    .tokens { display: inline-block; vertical-align: middle; white-space: nowrap; }
+    .token { display: inline-block; width: 29px; height: 29px; margin: 0 1px; vertical-align: middle; }
+    .count { display: block; margin: 4px 0 0; font-size: 14px; }
+    .panel-controls { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; margin: 8px -4px 0; }
+    .panel-controls button { margin: 0 4px 3px; }
+    .action { min-height: 64px; min-width: 100px; padding: 8px 12px; background: #58d854; font-size: 24px; letter-spacing: -.045em; }
+    .hint { background: #f8d830; }
+    .retry { background: #3cbcfc; }
+    .demo-again { background: #3cbcfc; }
+    .levels-back { background: #9878f8; }
+    .ground { min-height: 46px; border-top: 4px solid #0b1a40; }
+    .grass { height: 12px; background: #58d854; border-bottom: 4px solid #00a800; }
+    .soil {
+      height: 30px; background-color: #c84c0c;
+      background-image: -webkit-repeating-linear-gradient(0deg, transparent 0, transparent 23px, rgba(11,26,64,.44) 23px, rgba(11,26,64,.44) 27px), -webkit-repeating-linear-gradient(90deg, #fc9838 0, #fc9838 3px, transparent 3px, transparent 35px, rgba(11,26,64,.44) 35px, rgba(11,26,64,.44) 39px);
+      background-image: repeating-linear-gradient(0deg, transparent 0, transparent 23px, rgba(11,26,64,.44) 23px, rgba(11,26,64,.44) 27px), repeating-linear-gradient(90deg, #fc9838 0, #fc9838 3px, transparent 3px, transparent 35px, rgba(11,26,64,.44) 35px, rgba(11,26,64,.44) 39px);
+    }
+    .shade { position: fixed; z-index: 10; top: 0; right: 0; bottom: 0; left: 0; padding: 16px; overflow: auto; background: rgba(11,26,64,.68); }
+    .settings { width: 100%; max-width: 410px; margin: 50px auto; padding: 20px; background: #fcfcfc; }
+    .settings .action { display: block; width: 100%; margin: 14px 0 0; font-size: 19px; }
+    .settings .reset { background: #fc9838; }
+    .settings .cancel { background: #3cbcfc; }
+    @-webkit-keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+    @-webkit-keyframes point-pulse { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(.85); } }
+    @keyframes point-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(.85); } }
+    @-webkit-keyframes shake { 0%, 100% { -webkit-transform: translateX(0); } 25%, 75% { -webkit-transform: translateX(-5px); } 50% { -webkit-transform: translateX(5px); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+    @-webkit-keyframes flick { from { opacity: 1; -webkit-transform: translate(0,0); } to { opacity: 0; -webkit-transform: translate(70%,-45%) rotate(45deg) scale(.6); } }
+    @keyframes flick { from { opacity: 1; transform: translate(0,0); } to { opacity: 0; transform: translate(70%,-45%) rotate(45deg) scale(.6); } }
+    @-webkit-keyframes reward { 0% { opacity: 0; -webkit-transform: translateY(12%) scale(.6); } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; -webkit-transform: translateY(-65%) scale(1.08); } }
+    @keyframes reward { 0% { opacity: 0; transform: translateY(12%) scale(.6); } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-65%) scale(1.08); } }
+    @media (orientation: landscape) and (max-width: 920px) {
+      .board-frame { width: 63%; }
+      .panel { margin-left: 14px; }
+    }
+    @media (orientation: portrait), (max-width: 690px) {
+      .play { display: block; max-width: 620px; }
+      .board-frame { width: 100%; }
+      .panel { width: 100%; max-width: none; margin: 14px 0 8px; padding: 12px; }
+      .panel-face { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+      .panel-face .robot { -webkit-flex: none; flex: none; width: 56px; height: 56px; margin: 0 10px 0 0; }
+      .stats { min-height: 48px; padding-top: 1px; }
+    }
+    @media (max-width: 550px) {
+      .bar { min-height: 80px; padding: 7px 8px; }
+      h1 { font-size: 28px; }
+      h2 { font-size: 25px; }
+      .menu { padding: 4px 9px 18px; }
+      .menu-top { height: 84px; }
+      .menu-top .robot { width: 74px; height: 74px; }
+      .gear { right: 1px; bottom: 10px; }
+      .level-slot { width: 50%; }
+      .level { min-height: 106px; padding-bottom: 9px; }
+      .piece-icon { width: 64px; height: 64px; }
+      .level-label { font-size: 20px; }
+      .level-status { top: 4px; right: 4px; width: 26px; height: 26px; }
+      .play { padding: 0 8px 8px; }
+      .board-frame { padding: 4px; }
+      .point { border-width: 2px; -webkit-box-shadow: 0 0 0 2px #fcfcfc; box-shadow: 0 0 0 2px #fcfcfc; }
+      .panel-controls { margin-left: -2px; margin-right: -2px; }
+      .panel-controls button { margin-left: 2px; margin-right: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="world">
+    <div class="sky" aria-hidden="true"><i class="cloud cloud-one"></i><i class="cloud cloud-two"></i><i class="cloud cloud-three"></i><i class="cloud cloud-four"></i></div>
+    <header class="bar">
+      <a class="home icon-button pixel" id="home" href="../" aria-label="Startseite"></a>
+      <h1>Figuren-Schule</h1>
+      <button class="sound icon-button pixel" id="sound" type="button" aria-label="Ton" aria-pressed="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M1 6h3V5h2V4h1V3h2v10H7v-1H6v-1H4v-1H1z"/>
+          <path class="waves" fill="currentColor" d="M10 6h2v4h-2zM13 4h2v2h-2zM14 6h2v4h-2zM13 10h2v2h-2z"/>
+          <path class="muted" fill="#e40058" d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z"/>
+        </svg></button>
+    </header>
+    <main>
+      <section class="menu" id="menu" aria-label="Level-Auswahl">
+        <div class="menu-top">
+          <svg class="robot" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="15" width="12" height="1" fill="#5c94fc"/>
+          <rect x="7" y="0" width="4" height="2" fill="#0b1a40"/><rect x="8" y="0" width="2" height="2" fill="#f8d830"/>
+          <rect x="8" y="2" width="1" height="3" fill="#e40058"/>
+          <rect x="4" y="3" width="8" height="8" fill="#0b1a40"/><rect x="3" y="4" width="10" height="6" fill="#0b1a40"/>
+          <rect x="2" y="6" width="12" height="3" fill="#0b1a40"/><rect x="2" y="7" width="12" height="1" fill="#2038ec"/>
+          <rect x="4" y="4" width="8" height="6" fill="#3cbcfc"/><rect x="5" y="4" width="6" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="9" width="8" height="1" fill="#5c94fc"/>
+          <rect x="5" y="6" width="6" height="3" fill="#0b1a40"/><rect x="5" y="6" width="6" height="2" fill="#fcfcfc"/>
+          <rect x="6" y="7" width="1" height="1" fill="#0b1a40"/><rect x="9" y="7" width="1" height="1" fill="#0b1a40"/>
+          <rect x="4" y="10" width="8" height="5" fill="#0b1a40"/><rect x="3" y="11" width="10" height="3" fill="#0b1a40"/>
+          <rect x="5" y="11" width="6" height="3" fill="#2038ec"/><rect x="4" y="12" width="1" height="1" fill="#3cbcfc"/><rect x="11" y="12" width="1" height="1" fill="#3cbcfc"/>
+          <rect x="7" y="11" width="2" height="2" fill="#58d854"/><rect x="7" y="11" width="1" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="14" width="3" height="1" fill="#2038ec"/><rect x="9" y="14" width="3" height="1" fill="#2038ec"/>
+          <g data-part="0"><rect x="10" y="1" width="2" height="2" fill="#0b1a40"/><rect x="10" y="1" width="1" height="1" fill="#f8d830"/></g>
+          <g data-part="1"><rect x="2" y="10" width="2" height="4" fill="#0b1a40"/><rect x="2" y="11" width="1" height="2" fill="#58d854"/></g>
+          <g data-part="2"><rect x="12" y="10" width="2" height="4" fill="#0b1a40"/><rect x="13" y="11" width="1" height="2" fill="#fc9838"/></g>
+          <g data-part="3"><rect x="3" y="14" width="5" height="2" fill="#0b1a40"/><rect x="4" y="14" width="1" height="1" fill="#9878f8"/><rect x="6" y="14" width="1" height="1" fill="#9878f8"/></g>
+          <g data-part="4"><rect x="8" y="14" width="5" height="2" fill="#0b1a40"/><rect x="9" y="14" width="1" height="1" fill="#9878f8"/><rect x="11" y="14" width="1" height="1" fill="#9878f8"/></g>
+          <g data-part="5"><rect x="6" y="11" width="4" height="3" fill="#f8d830"/><rect x="7" y="11" width="2" height="1" fill="#fcfcfc"/><rect x="7" y="12" width="2" height="1" fill="#58d854"/></g>
+        </svg>
+          <button class="gear icon-button pixel" id="gear" type="button" aria-label="Elternmenü" aria-describedby="hold-help"><span class="hold-meter" aria-hidden="true"></span></button>
+          <span class="visually-hidden" id="hold-help">Drei Sekunden halten</span>
+        </div>
+        <div class="levels" id="levels-list"></div>
+      </section>
+      <section class="play" id="play" aria-label="Schachbrett und Aufgabe" hidden>
+        <div class="board-frame frame"><div class="board-wrap"><div class="board" id="board" role="group" aria-label="Schachbrett"></div></div></div>
+        <aside class="panel frame">
+          <div class="panel-face">
+            <svg class="robot" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <rect x="2" y="15" width="12" height="1" fill="#5c94fc"/>
+          <rect x="7" y="0" width="4" height="2" fill="#0b1a40"/><rect x="8" y="0" width="2" height="2" fill="#f8d830"/>
+          <rect x="8" y="2" width="1" height="3" fill="#e40058"/>
+          <rect x="4" y="3" width="8" height="8" fill="#0b1a40"/><rect x="3" y="4" width="10" height="6" fill="#0b1a40"/>
+          <rect x="2" y="6" width="12" height="3" fill="#0b1a40"/><rect x="2" y="7" width="12" height="1" fill="#2038ec"/>
+          <rect x="4" y="4" width="8" height="6" fill="#3cbcfc"/><rect x="5" y="4" width="6" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="9" width="8" height="1" fill="#5c94fc"/>
+          <rect x="5" y="6" width="6" height="3" fill="#0b1a40"/><rect x="5" y="6" width="6" height="2" fill="#fcfcfc"/>
+          <rect x="6" y="7" width="1" height="1" fill="#0b1a40"/><rect x="9" y="7" width="1" height="1" fill="#0b1a40"/>
+          <rect x="4" y="10" width="8" height="5" fill="#0b1a40"/><rect x="3" y="11" width="10" height="3" fill="#0b1a40"/>
+          <rect x="5" y="11" width="6" height="3" fill="#2038ec"/><rect x="4" y="12" width="1" height="1" fill="#3cbcfc"/><rect x="11" y="12" width="1" height="1" fill="#3cbcfc"/>
+          <rect x="7" y="11" width="2" height="2" fill="#58d854"/><rect x="7" y="11" width="1" height="1" fill="#fcfcfc"/>
+          <rect x="4" y="14" width="3" height="1" fill="#2038ec"/><rect x="9" y="14" width="3" height="1" fill="#2038ec"/>
+          <g data-part="0"><rect x="10" y="1" width="2" height="2" fill="#0b1a40"/><rect x="10" y="1" width="1" height="1" fill="#f8d830"/></g>
+          <g data-part="1"><rect x="2" y="10" width="2" height="4" fill="#0b1a40"/><rect x="2" y="11" width="1" height="2" fill="#58d854"/></g>
+          <g data-part="2"><rect x="12" y="10" width="2" height="4" fill="#0b1a40"/><rect x="13" y="11" width="1" height="2" fill="#fc9838"/></g>
+          <g data-part="3"><rect x="3" y="14" width="5" height="2" fill="#0b1a40"/><rect x="4" y="14" width="1" height="1" fill="#9878f8"/><rect x="6" y="14" width="1" height="1" fill="#9878f8"/></g>
+          <g data-part="4"><rect x="8" y="14" width="5" height="2" fill="#0b1a40"/><rect x="9" y="14" width="1" height="1" fill="#9878f8"/><rect x="11" y="14" width="1" height="1" fill="#9878f8"/></g>
+          <g data-part="5"><rect x="6" y="11" width="4" height="3" fill="#f8d830"/><rect x="7" y="11" width="2" height="1" fill="#fcfcfc"/><rect x="7" y="12" width="2" height="1" fill="#58d854"/></g>
+        </svg>
+            <h2 id="message" aria-live="polite" tabindex="-1"></h2>
+          </div>
+          <div class="stats" id="stats" hidden>
+            <div class="tokens" id="tokens"></div>
+            <span class="count" id="count"></span>
+          </div>
+          <div class="panel-controls">
+            <button class="levels-back icon-button pixel" id="levels-back" type="button" aria-label="Level-Auswahl"></button>
+            <button class="retry icon-button pixel" id="retry" type="button" aria-label="Demo wiederholen"></button>
+            <button class="hint icon-button pixel" id="hint" type="button" aria-label="Züge zeigen" hidden></button>
+            <button class="demo-again action pixel" id="demo-again" type="button" hidden>Demo</button>
+            <button class="action pixel" id="action" type="button">Los!</button>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <footer class="ground" aria-hidden="true"><div class="grass"></div><div class="soil"></div></footer>
+  </div>
+  <div class="shade" id="parents" hidden>
+    <section class="settings frame" role="dialog" aria-modal="true" aria-labelledby="parents-title">
+      <h2 id="parents-title">Elternmenü</h2>
+      <div id="parents-check">
+        <p id="parents-question" aria-live="polite"></p>
+        <button class="action pixel" type="button" data-answer="0"></button>
+        <button class="action pixel" type="button" data-answer="1"></button>
+        <button class="action pixel" type="button" data-answer="2"></button>
+      </div>
+      <div id="parents-actions" hidden>
+        <button class="action pixel" id="unlock" type="button">Alle Level freischalten</button>
+        <button class="action reset pixel" id="reset" type="button">Fortschritt zurücksetzen</button>
+      </div>
+      <button class="action cancel pixel" id="cancel" type="button">Schliessen</button>
+    </section>
+  </div>
+  <script id="moves">
+    (function () {
+      'use strict';
+
+      var straight = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+      var diagonal = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
+      var knight = [[-2, 1], [-1, 2], [1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1]];
+      var directions = { rook: straight, bishop: diagonal, queen: straight.concat(diagonal), king: straight.concat(diagonal), knight: knight };
+
+      // A field is { row, col }, indexed from the upper-left corner. White moves up.
+      function legalMoves(piece, from, size, blockers, enemies, color) {
+        var moves = [];
+        function onBoard(row, col) {
+          return row >= 0 && row < size && col >= 0 && col < size;
+        }
+        function fieldKey(row, col) { return row + ':' + col; }
+        function indexFields(fields) {
+          var index = {};
+          var i;
+          for (i = 0; i < fields.length; i += 1) {
+            index[fieldKey(fields[i].row, fields[i].col)] = true;
+          }
+          return index;
+        }
+        function add(row, col) { moves.push({ row: row, col: col }); }
+        if (!from || !onBoard(from.row, from.col) || from.row % 1 || from.col % 1) return moves;
+
+        var own = indexFields(blockers || []);
+        var other = indexFields(enemies || []);
+        var row, col, key, i, step;
+        if (piece === 'pawn') {
+          var forward = color === 'black' ? 1 : -1;
+          var start = color === 'black' ? 1 : size - 2;
+          row = from.row + forward;
+          col = from.col;
+          key = fieldKey(row, col);
+          if (onBoard(row, col) && !own[key] && !other[key]) {
+            add(row, col);
+            key = fieldKey(row + forward, col);
+            if (from.row === start && onBoard(row + forward, col) && !own[key] && !other[key]) {
+              add(row + forward, col);
+            }
+          }
+          for (i = -1; i <= 1; i += 2) {
+            key = fieldKey(row, col + i);
+            if (onBoard(row, col + i) && !own[key] && other[key]) add(row, col + i);
+          }
+          return moves;
+        }
+
+        if (!Object.prototype.hasOwnProperty.call(directions, piece)) return moves;
+        var vectors = directions[piece];
+        var distance = piece === 'king' || piece === 'knight' ? 1 : size - 1;
+        for (i = 0; i < vectors.length; i += 1) {
+          for (step = 1; step <= distance; step += 1) {
+            row = from.row + vectors[i][0] * step;
+            col = from.col + vectors[i][1] * step;
+            key = fieldKey(row, col);
+            if (!onBoard(row, col) || own[key]) break;
+            add(row, col);
+            if (other[key]) break;
+          }
+        }
+        return moves;
+      }
+      window.LWMoves = { legalMoves: legalMoves };
+    }());
+  </script>
+  <script id="levels" type="application/json">
+    [
+      {"piece":"rook", "name":"Turm", "size":5, "tip":"Turm: gerade!", "demo":{"from":[2,2],"to":[2,4]}, "tasks":[
+        {"from":[2,2],"goal":[2,4],"moves":1},
+        {"from":[3,1],"goal":[0,1],"moves":1},
+        {"from":[4,0],"goal":[1,3],"moves":2},
+        {"from":[4,1],"goal":[0,3],"moves":2,"blockers":[[2,1]]},
+        {"from":[4,1],"goal":[1,1],"moves":1,"enemies":[[1,1]]}
+      ]},
+      {"piece":"bishop", "name":"Läufer", "size":5, "tip":"Läufer: schräg!", "demo":{"from":[2,2],"to":[0,4]}, "tasks":[
+        {"from":[3,1],"goal":[0,4],"moves":1},
+        {"from":[1,1],"goal":[3,3],"moves":1},
+        {"from":[4,2],"goal":[0,2],"moves":2},
+        {"from":[2,0],"goal":[2,4],"moves":2,"blockers":[[1,1]]},
+        {"from":[4,0],"goal":[1,3],"moves":1,"enemies":[[1,3]]}
+      ]},
+      {"piece":"queen", "name":"Dame", "size":6, "tip":"Gerade und schräg!", "demo":{"from":[2,2],"to":[5,5]}, "tasks":[
+        {"from":[4,1],"goal":[1,1],"moves":1},
+        {"from":[4,1],"goal":[0,5],"moves":1},
+        {"from":[5,0],"goal":[2,4],"moves":2},
+        {"from":[4,1],"goal":[1,4],"moves":2,"blockers":[[3,2]]},
+        {"from":[5,5],"goal":[2,2],"moves":1,"enemies":[[2,2]]}
+      ]},
+      {"piece":"king", "name":"König", "size":5, "tip":"Nur ein Feld!", "demo":{"from":[2,2],"to":[1,3]}, "tasks":[
+        {"from":[3,2],"goal":[2,2],"moves":1},
+        {"from":[2,2],"goal":[1,3],"moves":1},
+        {"from":[4,1],"goal":[2,3],"moves":2},
+        {"from":[3,2],"goal":[1,2],"moves":2,"blockers":[[2,2]]},
+        {"from":[3,1],"goal":[2,2],"moves":1,"enemies":[[2,2]]}
+      ]},
+      {"piece":"knight", "name":"Springer", "size":6, "tip":"Springer: L-Sprung!", "demo":{"from":[2,2],"to":[0,3]}, "tasks":[
+        {"from":[3,2],"goal":[1,3],"moves":1},
+        {"from":[3,3],"goal":[4,1],"moves":1},
+        {"from":[5,0],"goal":[2,3],"moves":2},
+        {"from":[5,0],"goal":[2,3],"moves":2,"blockers":[[3,1],[4,0]]},
+        {"from":[4,1],"goal":[2,2],"moves":1,"enemies":[[2,2]]}
+      ]},
+      {"piece":"pawn", "name":"Bauer", "size":5, "tip":"Bauer: vorwärts!", "demo":{"from":[3,2],"to":[1,2],"capture":[2,1],"captureTip":"Schräg schnappen!","enemies":[[2,1],[2,3]]}, "tasks":[
+        {"from":[2,2],"goal":[1,2],"moves":1},
+        {"from":[3,1],"goal":[1,1],"moves":1},
+        {"from":[3,3],"goal":[0,3],"moves":2},
+        {"from":[3,2],"goal":[1,3],"moves":2,"blockers":[[2,2]],"enemies":[[2,3]]},
+        {"from":[3,2],"goal":[2,1],"moves":1,"enemies":[[2,1]]}
+      ]}
+    ]
+  </script>
+  <script id="sound-engine">
+/* === LERNWELT SOUND v1 === */
+(function (window, document) {
+  'use strict';
+
+  var Context = window.webkitAudioContext || window.AudioContext;
+  var key = 'lernwelt-sound';
+  var rate = 22050;
+  var notes = {
+    tap: [[440, .045, .12]],
+    ok: [[523, .08, .23], [784, .14, .25]],
+    win: [[523, .09, .22], [659, .09, .23], [784, .09, .24], [1047, .23, .25]],
+    soft: [[330, .12, .045], [294, .16, .035]],
+    step: [[392, .055, .12], [523, .085, .15]]
+  };
+  var enabled = true;
+  var unlocked = false;
+  var context;
+  var voice;
+  var media = {};
+  var playingMedia;
+
+  try {
+    var saved = window.localStorage.getItem(key);
+    enabled = saved !== 'off' && saved !== '0';
+  } catch (ignored) {}
+
+  function ignoreRejection(result) {
+    if (result && result.catch) {
+      result.catch(function () {});
+    }
+  }
+
+  function resume() {
+    if (context.state !== 'running' && context.resume) {
+      ignoreRejection(context.resume());
+    }
+  }
+
+  function start(source, time) {
+    if (source.start) { source.start(time); }
+    else { source.noteOn(time); }
+  }
+
+  function stop(source, time) {
+    if (source.stop) { source.stop(time); }
+    else { source.noteOff(time); }
+  }
+
+  function bytes(value, size) {
+    var result = '';
+    var index;
+    for (index = 0; index < size; index += 1) {
+      result += String.fromCharCode((value >>> (index * 8)) & 255);
+    }
+    return result;
+  }
+
+  function attack(volume) { return volume < .05 ? .024 : .006; }
+
+  function wav(sequence) {
+    var data = [];
+    var index;
+    for (index = 0; index < 256; index += 1) { data.push('\x80'); }
+    sequence.forEach(function (note) {
+      var count = Math.round(note[1] * rate);
+      var rise = attack(note[2]) * rate;
+      var sample;
+      for (sample = 0; sample < count; sample += 1) {
+        var envelope = Math.min(sample / rise, (count - 1 - sample) / (count - rise));
+        var square = (sample * note[0] / rate) % 1 < .5 ? 1 : -1;
+        data.push(String.fromCharCode(128 + Math.round(127 * note[2] * envelope * square)));
+      }
+    });
+    var padding = data.length % 2 ? '\x00' : '';
+    return 'data:audio/wav;base64,' + window.btoa(
+      'RIFF' + bytes(36 + data.length + padding.length, 4) + 'WAVEfmt ' + bytes(16, 4) +
+      bytes(1, 2) + bytes(1, 2) + bytes(rate, 4) + bytes(rate, 4) +
+      bytes(1, 2) + bytes(8, 2) + 'data' + bytes(data.length, 4) + data.join('') + padding
+    );
+  }
+
+  function rewind(audio) {
+    try { audio.currentTime = 0; } catch (ignored) {}
+  }
+
+  function pause(audio) {
+    try { audio.pause(); } catch (ignored) {}
+    rewind(audio);
+  }
+
+  function unlock() {
+    if (Context) {
+      try {
+        if (!context) { context = new Context(); }
+        resume();
+        if (unlocked) { return; }
+        // Derselbe stille Startpuffer wie im Roboter-Rechner.
+        var buffer = context.createBuffer(1, 1, rate);
+        var source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        source.onended = function () { source.disconnect(); };
+        start(source, 0);
+        unlocked = true;
+      } catch (ignored) {}
+      return;
+    }
+    if (unlocked || !window.Audio || !window.btoa) { return; }
+    unlocked = true;
+    Object.keys(notes).forEach(function (name) {
+      var audio;
+      try {
+        audio = new window.Audio();
+        audio.preload = 'auto';
+        audio.src = wav(notes[name]);
+        media[name] = audio;
+        // Jede WAV-Datei beginnt mit Stille. Priming und Pause bleiben in der Tippgeste.
+        ignoreRejection(audio.play());
+      } catch (ignored) {}
+      if (audio) { pause(audio); }
+    });
+  }
+
+  function disconnect(current) {
+    if (voice === current) { voice = null; }
+    try { current.oscillator.disconnect(); } catch (ignored) {}
+    try { current.gain.disconnect(); } catch (ignored) {}
+  }
+
+  function stopVoice() {
+    if (!voice) { return; }
+    var current = voice;
+    current.oscillator.onended = null;
+    try { stop(current.oscillator, context.currentTime); } catch (ignored) {}
+    disconnect(current);
+  }
+
+  function playContext(sequence) {
+    var current;
+    try {
+      resume();
+      stopVoice();
+      var oscillator = context.createOscillator();
+      var gain = context.createGain ? context.createGain() : context.createGainNode();
+      var begin = context.currentTime + .005;
+      var end = begin;
+      var level = gain.gain;
+      current = { oscillator: oscillator, gain: gain };
+      oscillator.type = 'square';
+      level.value = 0;
+      level.setValueAtTime(0, begin);
+      sequence.forEach(function (note) {
+        oscillator.frequency.setValueAtTime(note[0], end);
+        level.linearRampToValueAtTime(note[2], end + attack(note[2]));
+        end += note[1];
+        level.linearRampToValueAtTime(0, end);
+      });
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.onended = function () { disconnect(current); };
+      voice = current;
+      start(oscillator, begin);
+      stop(oscillator, end);
+    } catch (ignored) {
+      if (current) { disconnect(current); }
+    }
+  }
+
+  function play(name) {
+    if (!enabled || !unlocked || !Object.prototype.hasOwnProperty.call(notes, name)) { return; }
+    if (Context) {
+      playContext(notes[name]);
+    } else if (media[name]) {
+      if (playingMedia) { pause(playingMedia); }
+      playingMedia = media[name];
+      rewind(playingMedia);
+      try { ignoreRejection(playingMedia.play()); } catch (ignored) {}
+    }
+  }
+
+  function setEnabled(value) {
+    enabled = !!value;
+    if (!enabled) {
+      stopVoice();
+      if (playingMedia) { pause(playingMedia); playingMedia = null; }
+    }
+    try { window.localStorage.setItem(key, enabled ? 'on' : 'off'); } catch (ignored) {}
+  }
+
+  window.LWSound = {
+    unlock: unlock,
+    play: play,
+    setEnabled: setEnabled,
+    isEnabled: function () { return enabled; }
+  };
+  document.addEventListener('touchend', unlock, true);
+  document.addEventListener('click', unlock, true);
+}(window, document));
+/* === ENDE SOUND === */
+  </script>
+
+  <script id="game">
+    (function () {
+      'use strict';
+      var sprites = {
+        rook: ["................", "................", "..KK.KKKK.KK....", "..KKKKKKKKKK....", "..KWWKWWKWWK....", "..KWWWWWWWSK....", "...KWWWWWSK.....", "....KWWWSK......", "....KWWWSK......", "....KWWWSK......", "....KWWWSK......", "...KWWWWWSK.....", "..KWWWWWWWSK....", "..KSSSSSSSSK....", "..KKKKKKKKKK....", "................"],
+        bishop: ["................", ".......KK.......", "......KWWK......", ".....KWWWSK.....", "....KWWWKWSK....", "....KWWKWSK.....", "....KWKWWSK.....", "....KWWWWSK.....", ".....KSSSK......", "....KKKKKKK.....", ".....KWSK.......", "....KWWWSK......", "...KWWWWWSK.....", "..KSSSSSSSSK....", "..KKKKKKKKKK....", "................"],
+        queen: ["................", ".......KK.......", "..KK..KWWK..KK..", ".KWWK.KWWK.KWWK.", ".KWWKKKWWKKKWK..", "..KWWWWWWWWWSK..", "..KWWWWWWWWWSK..", "...KWWWWWWWSK...", "....KSSSSSK.....", "....KKKKKKK.....", ".....KWWSK......", "....KWWWWSK.....", "...KWWWWWWSK....", "..KSSSSSSSSSK...", "..KKKKKKKKKKK...", "................"],
+        king: [".......KK.......", ".......KK.......", ".....KKWWKK.....", ".....KWWWSK.....", ".....KKWWKK.....", "...KKKKWWKKKK...", "..KWWWWWWWWSK...", "..KWWWWWWWWSK...", "...KSSSSSSSK....", "....KKKKKKK.....", ".....KWWSK......", "....KWWWWSK.....", "...KWWWWWWSK....", "..KSSSSSSSSSK...", "..KKKKKKKKKKK...", "................"],
+        knight: ["................", ".........KK.....", ".......KKWWK....", ".....KKWWWWSK...", "....KWWKWWWWSK..", "...KWWWWWWWWSK..", "..KWWWWKWWWWSK..", "..KSSKKWWWWWSK..", "...KKKWWWWWWSK..", ".....KWWWWWSK...", "....KWWWWWWSK...", "....KWWWWWSK....", "...KWWWWWWWSK...", "..KSSSSSSSSSSK..", "..KKKKKKKKKKKK..", "................"],
+        pawn: ["................", "................", "......KKKK......", ".....KWWWSK.....", "....KWWWWWSK....", "....KWWWWWSK....", "....KWWWWSSK....", ".....KSSSK......", "....KKKKKKK.....", ".....KWWSK......", ".....KWWSK......", "....KWWWWSK.....", "...KWWWWWWSK....", "..KSSSSSSSSSK...", "..KKKKKKKKKKK...", "................"],
+        star: [".....KK.....", ".....KYK....", "....KYYK....", "....KYYYK...", ".KKKYYYYKKK.", ".KYYYYYYYYK.", "..KYTYYYYK..", "...KYYYYK...", "...KYYOYK...", "..KYOKOYOK..", "..KKK.KKKK..", "............"],
+        coin: ["...KKKK...", "..KYYYYK..", ".KYTYYOOK.", ".KYTYYOOK.", ".KYTYYOOK.", ".KYTYYOOK.", ".KYTYYOOK.", ".KYYYYOOK.", "..KOOOOK..", "...KKKK..."],
+        emptyCoin: ["...KKKK...", "..KIIIIK..", ".KIIIIIIK.", ".KIIIIIIK.", ".KIIIIIIK.", ".KIIIIIIK.", ".KIIIIIIK.", ".KIIIIIIK.", "..KIIIIK..", "...KKKK..."],
+        lock: ["...KKKK...", "..KSSSSK..", "..KSKKSK..", "..KSKKSK..", ".KKKKKKKK.", ".KYYYYYYK.", ".KYYKKYYK.", ".KYYYKYYK.", ".KOOOOOOK.", ".KKKKKKKK."],
+        brick: ["............", "............", "............", ".KKKKKKKKKK.", ".KOOOOYOOOK.", ".KQQQQQQQQK.", ".KOYOOOOYOK.", ".KOYOOOOYOK.", ".KQQQQQQQQK.", ".KKKKKKKKKK.", "............", "............"],
+        stop: ["...KKKKKK...", "..KRRRRRRK..", ".KRRRRRRRRK.", "KRRRRRRRRRRK", "KRRRRRRRRRRK", "KRWWWWWWWWRK", "KRWWWWWWWWRK", "KRRRRRRRRRRK", "KRRRRRRRRRRK", ".KRRRRRRRRK.", "..KRRRRRRK..", "...KKKKKK..."],
+        lamp: ["....KKKK....", "...KYYYYK...", "..KYTYYYYK..", "..KYTYYYYK..", "..KYYYYOYK..", "...KYYYOK...", "....KYOK....", "....KKKK....", "....KBBK....", "....KKKK....", ".....KK.....", "............"],
+        home: [".....KK.....", "....KRRK....", "...KRRRRK...", "..KRRRRRRK..", ".KRRRRRRRRK.", "KKKKKKKKKKKK", ".KYYYYYYYYK.", ".KYYYKKYYYK.", ".KYYYKWKYYK.", ".KYYYKWKYYK.", ".KKKKKKKKKK.", "............"],
+        gear: ["....KKKK....", ".KK.KSSK.KK.", ".KSKKSSKKSK.", "..KSSSSSSK..", "KKKSSKKSSKKK", "KSSSKWWKSSSK", "KSSSKWWKSSSK", "KKKSSKKSSKKK", "..KSSSSSSK..", ".KSKKSSKKSK.", ".KK.KSSK.KK.", "....KKKK...."],
+        retry: ["............", "....KKKKK...", "..KKBBBBBK..", ".KKBBKKKBBK.", ".KBBKK..KBBK", ".KBK.K..KBBK", ".KBKKK..KBBK", ".KBBBBK.KBBK", ".KBBBBKKBBK.", ".KBBBBBBBK..", "..KKKKKKK...", "............"],
+        back: ["............", ".....KK.....", "....KPK.....", "...KPPK.....", "..KPPPKKKKK.", ".KPPPPPPPPK.", ".KPPPPPPPPK.", "..KPPPKKKKK.", "...KPPK.....", "....KPK.....", ".....KK.....", "............"]
+      };
+      var spriteColors = { K: '#0b1a40', W: '#fcfcfc', S: '#5c94fc', B: '#3cbcfc', D: '#2038ec', Y: '#f8d830', O: '#fc9838', G: '#58d854', R: '#e40058', T: '#fcfcfc', P: '#9878f8', Q: '#c84c0c', I: '#fcfcfc' };
+      var enemyColors = { W: '#e40058', S: '#0b1a40' };
+      function art(name, enemy) {
+        var rows = sprites[name];
+        var svg = '<svg viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false">';
+        for (var row = 0; row < rows.length; row += 1) {
+          var pixels = rows[row];
+          for (var col = 0; col < pixels.length;) {
+            var pixel = pixels.charAt(col);
+            var end = col + 1;
+            while (pixels.charAt(end) === pixel) end += 1;
+            if (pixel !== '.') {
+              var color = (enemy && enemyColors[pixel]) || spriteColors[pixel];
+              svg += '<rect x="' + col + '" y="' + row + '" width="' + (end - col) + '" height="1" fill="' + color + '"/>';
+            }
+            col = end;
+          }
+        }
+        return svg + '</svg>';
+      }
+
+      var byId = function (id) { return document.getElementById(id); };
+      var levels = JSON.parse(byId('levels').textContent);
+      var world = document.querySelector('.world');
+      var bar = document.querySelector('.bar');
+      var ground = document.querySelector('.ground');
+      var boardFrame = document.querySelector('.board-frame');
+      var sideBySide = window.matchMedia('(orientation: landscape) and (min-width: 691px)');
+      var menu = byId('menu');
+      var levelList = byId('levels-list');
+      var play = byId('play');
+      var board = byId('board');
+      var message = byId('message');
+      var stats = byId('stats');
+      var tokens = byId('tokens');
+      var count = byId('count');
+      var action = byId('action');
+      var hint = byId('hint');
+      var retry = byId('retry');
+      var demoAgain = byId('demo-again');
+      var gear = byId('gear');
+      var parents = byId('parents');
+      var parentsCheck = byId('parents-check');
+      var parentsActions = byId('parents-actions');
+      var answers = parentsCheck.querySelectorAll('button');
+      var correctAnswer;
+      var unlock = byId('unlock');
+      var reset = byId('reset');
+      var cancel = byId('cancel');
+      var soundButton = byId('sound');
+      var storageKey = 'lernwelt-fs-progress-v1';
+      var progress = emptyProgress();
+      try {
+        var storage = window.localStorage;
+        var saved = JSON.parse(storage.getItem(storageKey) || storage.getItem('lernwelt-fs-progress'));
+        if (saved && Array.isArray(saved.done)) {
+          progress.done = levels.map(function (level, i) { return saved.done[i] === true; });
+          progress.all = saved.all === true;
+          progress.task = levels.map(function (level, i) {
+            var next = Array.isArray(saved.task) ? saved.task[i] : 0;
+            return !progress.done[i] && typeof next === 'number' && next > 0 && next < level.tasks.length && next % 1 === 0 ? next : 0;
+          });
+          progress.seenBlocker = saved.seenBlocker === true;
+          progress.seenEnemy = saved.seenEnemy === true;
+        }
+      } catch (ignore) {}
+
+      var levelIndex = 0;
+      var taskIndex = 0;
+      var mode = 'menu';
+      var demoReady = false;
+      var position, goal, blockers, enemies, player, goalActor, cells;
+      var selected, busy, movesTaken, keyboardInput;
+      var sceneTimers = [];
+      var hintTimer = 0;
+      var holdTimer = 0;
+      var holdPoint;
+      var heldBy;
+
+      function fitHeight() {
+        var height = window.innerHeight;
+        world.style.minHeight = height + 'px';
+        if (sideBySide.matches) {
+          var bottomPadding = parseFloat(window.getComputedStyle(play).paddingBottom);
+          var boardSpace = height - bar.offsetHeight - ground.offsetHeight - bottomPadding;
+          boardFrame.style.maxWidth = Math.max(320, boardSpace) + 'px';
+        } else {
+          boardFrame.style.maxWidth = '';
+        }
+      }
+      function emptyProgress() {
+        return { done: [], all: false, task: [], seenBlocker: false, seenEnemy: false };
+      }
+      function remember() {
+        try { window.localStorage.setItem(storageKey, JSON.stringify(progress)); } catch (ignore) {}
+      }
+      function setHidden(node, hide) {
+        if (hide) node.setAttribute('hidden', '');
+        else node.removeAttribute('hidden');
+      }
+      function later(callback, delay) {
+        var timer = window.setTimeout(function () {
+          sceneTimers.splice(sceneTimers.indexOf(timer), 1);
+          callback();
+        }, delay);
+        sceneTimers.push(timer);
+      }
+      function stopSceneTimers() {
+        sceneTimers.forEach(function (timer) { window.clearTimeout(timer); });
+        sceneTimers = [];
+        window.clearTimeout(hintTimer);
+        hintTimer = 0;
+      }
+      function withinTapDistance(touch, point) {
+        return Math.abs(touch.clientX - point.x) < 16 && Math.abs(touch.clientY - point.y) < 16;
+      }
+      function touchPoint(touch) {
+        return { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+      }
+      function bindTap(node, callback) {
+        var lastTouch = 0;
+        var start;
+        node.addEventListener('touchstart', function (event) {
+          start = event.touches.length === 1 ? touchPoint(event.touches[0]) : null;
+        }, false);
+        node.addEventListener('touchmove', function (event) {
+          if (start && (event.touches.length !== 1 || !withinTapDistance(event.touches[0], start))) start = null;
+        }, false);
+        node.addEventListener('touchcancel', function () {
+          start = null;
+          lastTouch = Date.now();
+        }, false);
+        node.addEventListener('touchend', function (event) {
+          var end = event.changedTouches[0];
+          var tap = start && event.touches.length === 0 && event.changedTouches.length === 1 && end.identifier === start.id && withinTapDistance(end, start);
+          start = null;
+          lastTouch = Date.now();
+          if (!tap) return;
+          event.preventDefault();
+          keyboardInput = false;
+          callback(event, end);
+        }, false);
+        node.addEventListener('click', function (event) {
+          if (event.detail !== 0 && Date.now() - lastTouch <= 500) {
+            event.preventDefault();
+            return;
+          }
+          keyboardInput = event.detail === 0;
+          callback(event, keyboardInput ? null : event);
+        }, false);
+      }
+      function soundCall(method, value) {
+        try {
+          if (window.LWSound) return window.LWSound[method](value);
+        } catch (ignore) {}
+      }
+      function drawSound() {
+        var on = soundCall('isEnabled') === true;
+        soundButton.className = 'sound icon-button pixel' + (on ? '' : ' is-off');
+        soundButton.setAttribute('aria-pressed', String(on));
+      }
+      function available(i) { return i === 0 || progress.all || !!progress.done[i] || !!progress.done[i - 1]; }
+      function showParts(newPart) {
+        var parts = document.querySelectorAll('.robot [data-part]');
+        for (var i = 0; i < parts.length; i += 1) {
+          var part = Number(parts[i].getAttribute('data-part'));
+          if (progress.done[part]) parts[i].style.display = 'inline';
+          else parts[i].style.removeProperty('display');
+          parts[i].setAttribute('class', part === newPart ? 'new-part' : '');
+        }
+      }
+      function drawMenu(focusLevel) {
+        stopSceneTimers();
+        mode = 'menu';
+        setHidden(play, true);
+        setHidden(menu, false);
+        showParts();
+        levelList.innerHTML = '';
+        levels.forEach(function (level, i) {
+          var slot = document.createElement('div');
+          var tile = document.createElement('button');
+          var locked = !available(i);
+          slot.className = 'level-slot';
+          tile.type = 'button';
+          tile.className = 'level pixel' + (locked ? ' locked' : '');
+          tile.setAttribute('data-level', i);
+          tile.disabled = locked;
+          tile.setAttribute('aria-label', level.name + (locked ? ', gesperrt' : progress.done[i] ? ', geschafft' : ''));
+          tile.innerHTML = '<span class="piece-icon">' + art(level.piece) + '</span><span class="level-label">' + level.name + '</span>';
+          if (locked || progress.done[i]) tile.innerHTML += '<span class="level-status">' + art(locked ? 'lock' : 'star') + '</span>';
+          slot.appendChild(tile);
+          levelList.appendChild(slot);
+        });
+        if (focusLevel) levelList.children[levelIndex].firstChild.focus();
+      }
+      function openParents() {
+        gear.className = 'gear icon-button pixel';
+        setHidden(parentsActions, true);
+        setHidden(parentsCheck, false);
+        askParents();
+        setHidden(parents, false);
+        answers[0].focus();
+      }
+      function askParents() {
+        var a = 6 + Math.floor(Math.random() * 4);
+        var b = 7 + Math.floor(Math.random() * 3);
+        correctAnswer = Math.floor(Math.random() * answers.length);
+        byId('parents-question').textContent = a + ' × ' + b + ' = ?';
+        for (var i = 0; i < answers.length; i += 1) {
+          answers[i].textContent = a * (b + i - correctAnswer);
+        }
+      }
+      function closeParents() {
+        setHidden(parents, true);
+        gear.focus();
+      }
+      function startHold(source, touch) {
+        if (heldBy || !parents.hasAttribute('hidden')) return;
+        heldBy = source;
+        holdPoint = touch ? touchPoint(touch) : null;
+        gear.className = 'gear icon-button pixel holding';
+        holdTimer = window.setTimeout(function () {
+          holdTimer = 0;
+          openParents();
+        }, 3000);
+      }
+      function stopHold(source) {
+        if (source !== heldBy) return;
+        window.clearTimeout(holdTimer);
+        holdTimer = 0;
+        holdPoint = null;
+        heldBy = null;
+        gear.className = 'gear icon-button pixel';
+      }
+
+      function field(pair) { return { row: pair[0], col: pair[1] }; }
+      function same(a, b) { return !!a && !!b && a.row === b.row && a.col === b.col; }
+      function contains(list, at) { return list.some(function (spot) { return same(spot, at); }); }
+      function size() { return levels[levelIndex].size; }
+      function locate(node, at) {
+        var transform = 'translate3d(' + at.col * 100 + '%,' + at.row * 100 + '%,0)';
+        node.style.webkitTransform = transform;
+        node.style.transform = transform;
+      }
+      function sizeNode(node) {
+        node.style.width = (100 / size()) + '%';
+        node.style.height = (100 / size()) + '%';
+      }
+      function addActor(sprite, at, kind) {
+        var node = document.createElement('div');
+        node.className = 'actor ' + kind;
+        node.setAttribute('aria-hidden', 'true');
+        node.innerHTML = art(sprite, kind === 'enemy');
+        sizeNode(node);
+        locate(node, at);
+        board.appendChild(node);
+        return node;
+      }
+      function cellAt(at) { return cells[at.row * size() + at.col]; }
+      function setLabels() {
+        cells.forEach(function (cell) {
+          var at = cell.at;
+          var label = String.fromCharCode(65 + at.col) + (size() - at.row);
+          if (same(position, at)) label += ', dein ' + levels[levelIndex].name;
+          if (same(goal, at)) label += ', Stern';
+          if (contains(blockers, at)) label += ', Klotz';
+          if (enemies.some(function (enemy) { return same(enemy.at, at); })) label += ', Gegner';
+          cell.node.setAttribute('aria-label', label);
+        });
+      }
+      function buildBoard(data) {
+        board.innerHTML = '';
+        board.className = 'board' + (mode === 'task' ? '' : ' portal') + (keyboardInput ? '' : ' pointer-focus');
+        position = field(data.from);
+        goal = data.goal ? field(data.goal) : null;
+        blockers = (data.blockers || []).map(field);
+        enemies = [];
+        selected = false;
+        busy = false;
+        cells = [];
+        movesTaken = 0;
+        for (var y = 0; y < size(); y += 1) {
+          for (var x = 0; x < size(); x += 1) {
+            var node = document.createElement('button');
+            var at = { row: y, col: x };
+            var point = document.createElement('span');
+            node.type = 'button';
+            node.disabled = mode !== 'task';
+            node.tabIndex = same(position, at) ? 0 : -1;
+            node.className = 'square' + ((x + y) % 2 ? ' dark' : '');
+            node.setAttribute('data-cell', cells.length);
+            point.className = 'point';
+            point.setAttribute('aria-hidden', 'true');
+            node.appendChild(point);
+            node.style.left = (x * 100 / size()) + '%';
+            node.style.top = (y * 100 / size()) + '%';
+            sizeNode(node);
+            board.appendChild(node);
+            cells.push({ node: node, point: point, at: at });
+          }
+        }
+        blockers.forEach(function (at) { addActor('brick', at, 'blocker'); });
+        (data.enemies || []).map(field).forEach(function (at) {
+          enemies.push({ at: at, node: addActor('pawn', at, 'enemy') });
+        });
+        var guarded = enemies.some(function (enemy) { return same(enemy.at, goal); });
+        goalActor = goal ? addActor('star', goal, 'goal' + (guarded ? ' guarded' : '')) : null;
+        player = addActor(levels[levelIndex].piece, position, 'player');
+        setLabels();
+      }
+      function legal() {
+        var opposing = enemies.map(function (enemy) { return enemy.at; });
+        return window.LWMoves.legalMoves(levels[levelIndex].piece, position, size(), blockers, opposing, 'white');
+      }
+      function clearPoints() {
+        cells.forEach(function (cell) { cell.point.className = 'point'; });
+      }
+      function light(at) {
+        var target = enemies.some(function (enemy) { return same(enemy.at, at); });
+        cellAt(at).point.className = 'point shown' + (target ? ' capture' : '');
+      }
+      function showHints() {
+        if (busy || mode !== 'task') return;
+        window.clearTimeout(hintTimer);
+        clearPoints();
+        // Restart the pulse even when the same set of fields is shown again.
+        board.offsetWidth;
+        legal().forEach(light);
+        if (!selected) hintTimer = window.setTimeout(clearPoints, 1200);
+      }
+      function select(on) {
+        var cell = cellAt(position).node;
+        selected = on;
+        if (on) cell.classList.add('selected');
+        else cell.classList.remove('selected');
+        cell.setAttribute('aria-pressed', String(on));
+      }
+      function glide(destination, after) {
+        var actor = player;
+        var oldCell = cellAt(position).node;
+        var nextCell = cellAt(destination).node;
+        var captured = null;
+        enemies = enemies.filter(function (enemy) {
+          if (!same(enemy.at, destination)) return true;
+          captured = enemy.node;
+          return false;
+        });
+        position = destination;
+        // Commit the current position before starting the CSS transition.
+        actor.offsetWidth;
+        actor.classList.add('gliding');
+        locate(actor, destination);
+        if (captured) {
+          later(function () { captured.classList.add('flicked'); }, 125);
+          later(function () { board.removeChild(captured); }, 470);
+        }
+        later(function () {
+          actor.classList.remove('gliding');
+          oldCell.tabIndex = -1;
+          oldCell.removeAttribute('aria-pressed');
+          nextCell.tabIndex = mode === 'task' ? 0 : -1;
+          setLabels();
+          if (keyboardInput && mode === 'task' && (document.activeElement === oldCell || document.activeElement === nextCell)) nextCell.focus();
+          after();
+        }, 300);
+      }
+      function demo() {
+        stopSceneTimers();
+        mode = 'demo';
+        demoReady = false;
+        var level = levels[levelIndex];
+        buildBoard(level.demo);
+        message.textContent = level.tip;
+        setHidden(stats, true);
+        setHidden(hint, true);
+        setHidden(retry, false);
+        setHidden(demoAgain, true);
+        setHidden(action, true);
+        retry.setAttribute('aria-label', 'Demo wiederholen');
+        action.textContent = 'Los!';
+        if (keyboardInput) retry.focus();
+        var groups = [];
+        var lastDirection;
+        legal().forEach(function (at) {
+          var dy = at.row - position.row;
+          var dx = at.col - position.col;
+          var direction = level.piece === 'knight' ? dy + ':' + dx : (dy && dy / Math.abs(dy)) + ':' + (dx && dx / Math.abs(dx));
+          if (direction !== lastDirection) {
+            groups.push([]);
+            lastDirection = direction;
+          }
+          groups[groups.length - 1].push(at);
+        });
+        var delay = 250;
+        groups.forEach(function (group) {
+          later(clearPoints, delay);
+          group.forEach(function (at, i) {
+            later(function () { light(at); }, delay + i * 105);
+          });
+          delay += (group.length - 1) * 105 + (groups.length > 4 ? 290 : 475);
+        });
+        later(function () {
+          var destination = field(level.demo.to);
+          clearPoints();
+          light(destination);
+          soundCall('play', 'step');
+          glide(destination, function () {
+            later(clearPoints, 480);
+            if (!level.demo.capture) {
+              later(finishDemo, 480);
+            } else later(function () {
+              buildBoard(level.demo);
+              message.textContent = level.demo.captureTip || level.tip;
+              var target = field(level.demo.capture);
+              light(target);
+              later(function () {
+                clearPoints();
+                soundCall('play', 'step');
+                glide(target, function () {
+                  later(function () {
+                    finishIntro('seenEnemy');
+                    finishDemo();
+                  }, 240);
+                });
+              }, 630);
+            }, 780);
+          });
+        }, delay + 100);
+      }
+      function finishDemo() {
+        demoReady = true;
+        setHidden(action, false);
+        if (keyboardInput && document.activeElement === retry) action.focus();
+      }
+      function startLevel(i) {
+        if (!available(i)) return;
+        levelIndex = i;
+        taskIndex = progress.task[i] || 0;
+        setHidden(menu, true);
+        setHidden(play, false);
+        showParts();
+        soundCall('play', 'tap');
+        if (taskIndex) startTask(keyboardInput);
+        else demo();
+      }
+      function showStats(earned) {
+        var total = levels[levelIndex].tasks.length;
+        tokens.innerHTML = '';
+        tokens.setAttribute('aria-label', earned + ' von ' + total + ' Münzen');
+        for (var i = 0; i < total; i += 1) {
+          var token = document.createElement('span');
+          token.className = 'token';
+          token.innerHTML = art(i < earned ? 'coin' : 'emptyCoin');
+          tokens.appendChild(token);
+        }
+        showMoveCount();
+      }
+      function showMoveCount() {
+        count.textContent = 'Züge ' + movesTaken + ' / ' + levels[levelIndex].tasks[taskIndex].moves;
+      }
+      function finishIntro(key) {
+        if (progress[key]) return;
+        progress[key] = true;
+        remember();
+      }
+      function startTask(focus) {
+        var data = levels[levelIndex].tasks[taskIndex];
+        var showBlocker = !progress.seenBlocker && data.blockers && data.blockers.length;
+        var showEnemy = !progress.seenEnemy && data.enemies && data.enemies.length;
+        if (!showBlocker && !showEnemy) {
+          task(focus);
+          return;
+        }
+        stopSceneTimers();
+        mode = 'intro';
+        buildBoard(data);
+        setHidden(stats, true);
+        setHidden(retry, true);
+        setHidden(hint, true);
+        setHidden(demoAgain, true);
+        setHidden(action, true);
+        function continueTask(key) {
+          finishIntro(key);
+          startTask(keyboardInput && document.activeElement === message);
+        }
+        if (showBlocker) {
+          message.textContent = 'Stopp!';
+          addActor('stop', blockers[0], 'stop-sign');
+          legal().forEach(light);
+          later(function () { continueTask('seenBlocker'); }, 1400);
+        } else {
+          message.textContent = 'Schnapp!';
+          var moves = legal();
+          var target = moves.filter(function (at) {
+            return enemies.some(function (enemy) { return same(enemy.at, at); });
+          })[0];
+          if (target) {
+            light(target);
+            later(function () {
+              soundCall('play', 'step');
+              glide(target, function () {
+                later(function () { continueTask('seenEnemy'); }, 360);
+              });
+            }, 580);
+          } else {
+            later(function () { continueTask('seenEnemy'); }, 1400);
+          }
+        }
+        if (focus) message.focus();
+      }
+      function task(focus) {
+        stopSceneTimers();
+        mode = 'task';
+        buildBoard(levels[levelIndex].tasks[taskIndex]);
+        message.textContent = levels[levelIndex].name;
+        showStats(taskIndex);
+        setHidden(stats, false);
+        setHidden(retry, false);
+        setHidden(hint, false);
+        setHidden(demoAgain, false);
+        setHidden(action, true);
+        retry.setAttribute('aria-label', 'Aufgabe neu starten');
+        if (focus) cellAt(position).node.focus();
+      }
+      function finishLevel(firstTime) {
+        var focusAction = keyboardInput && board.contains(document.activeElement);
+        mode = 'complete';
+        showParts(firstTime ? levelIndex : -1);
+        cells.forEach(function (cell) { cell.node.disabled = true; });
+        board.classList.add('portal');
+        message.textContent = 'Geschafft!';
+        setHidden(retry, true);
+        setHidden(hint, true);
+        setHidden(demoAgain, true);
+        count.textContent = '';
+        action.textContent = levelIndex + 1 < levels.length ? 'Weiter!' : 'Level';
+        setHidden(action, false);
+        if (focusAction) action.focus();
+      }
+      function winTask() {
+        var earned = taskIndex + 1;
+        var last = earned === levels[levelIndex].tasks.length;
+        var firstTime = last && !progress.done[levelIndex];
+        if (!progress.done[levelIndex]) {
+          progress.task[levelIndex] = last ? 0 : earned;
+          if (last) progress.done[levelIndex] = true;
+          remember();
+        }
+        goalActor.classList.add('guarded');
+        goalActor.classList.add('won');
+        var coin = addActor('coin', position, 'reward');
+        showStats(earned);
+        soundCall('play', 'win');
+        later(function () {
+          if (last) {
+            board.removeChild(coin);
+            board.removeChild(goalActor);
+            finishLevel(firstTime);
+          } else {
+            taskIndex = earned;
+            startTask(keyboardInput && board.contains(document.activeElement));
+          }
+        }, 790);
+      }
+      function tapCell(at) {
+        if (busy || mode !== 'task') return;
+        if (same(at, position)) {
+          if (!selected) {
+            select(true);
+            showHints();
+            soundCall('play', 'tap');
+          }
+          return;
+        }
+        if (!selected) select(true);
+        if (!contains(legal(), at)) {
+          player.classList.remove('shaking');
+          player.offsetWidth;
+          player.classList.add('shaking');
+          showHints();
+          return;
+        }
+        busy = true;
+        select(false);
+        player.classList.remove('shaking');
+        window.clearTimeout(hintTimer);
+        clearPoints();
+        movesTaken += 1;
+        showMoveCount();
+        soundCall('play', 'step');
+        glide(at, function () {
+          if (same(position, goal)) {
+            winTask();
+          } else if (!legal().length) {
+            mode = 'stuck';
+            message.textContent = 'Sackgasse!';
+            player.classList.add('shaking');
+            action.textContent = 'Nochmal!';
+            setHidden(retry, true);
+            setHidden(hint, true);
+            setHidden(demoAgain, true);
+            setHidden(action, false);
+            if (keyboardInput && board.contains(document.activeElement)) action.focus();
+            cells.forEach(function (cell) { cell.node.disabled = true; });
+            soundCall('play', 'tap');
+          } else {
+            busy = false;
+            soundCall('play', 'ok');
+          }
+        });
+      }
+      function indexedTarget(target, root, attribute) {
+        while (target && target !== root) {
+          if (target.hasAttribute && target.hasAttribute(attribute)) return Number(target.getAttribute(attribute));
+          target = target.parentNode;
+        }
+        return -1;
+      }
+      function cellIndexAt(x, y) {
+        var bounds = board.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return -1;
+        var n = size();
+        var col = Math.floor((x - bounds.left) * n / bounds.width);
+        var row = Math.floor((y - bounds.top) * n / bounds.height);
+        return row >= 0 && row < n && col >= 0 && col < n ? row * n + col : -1;
+      }
+      function pointerFocus() {
+        keyboardInput = false;
+        board.classList.add('pointer-focus');
+      }
+      document.addEventListener('touchstart', pointerFocus, true);
+      document.addEventListener('mousedown', pointerFocus, true);
+      document.addEventListener('keydown', function () {
+        keyboardInput = true;
+        board.classList.remove('pointer-focus');
+      }, true);
+
+      byId('home').innerHTML = art('home');
+      gear.innerHTML += art('gear');
+      byId('levels-back').innerHTML = art('back');
+      retry.innerHTML = art('retry');
+      hint.innerHTML = art('lamp');
+      bindTap(byId('home'), function (event) {
+        if (event.type === 'touchend') window.location.assign(byId('home').href);
+      });
+      bindTap(soundButton, function () {
+        soundCall('setEnabled', soundCall('isEnabled') !== true);
+        drawSound();
+        soundCall('play', 'tap');
+      });
+      bindTap(levelList, function (event) {
+        var i = indexedTarget(event.target, levelList, 'data-level');
+        if (i >= 0) startLevel(i);
+      });
+      bindTap(board, function (event, point) {
+        if (mode !== 'task' || busy) return;
+        var i = point ? cellIndexAt(point.clientX, point.clientY) : indexedTarget(event.target, board, 'data-cell');
+        if (i >= 0) tapCell(cells[i].at);
+      });
+      board.addEventListener('keydown', function (event) {
+        var i = indexedTarget(event.target, board, 'data-cell');
+        if (i < 0 || mode !== 'task') return;
+        var key = event.keyCode;
+        if (key < 37 || key > 40) return;
+        var at = cells[i].at;
+        var y = at.row + (key === 38 ? -1 : key === 40 ? 1 : 0);
+        var x = at.col + (key === 37 ? -1 : key === 39 ? 1 : 0);
+        event.preventDefault();
+        if (y >= 0 && y < size() && x >= 0 && x < size()) cellAt({ row: y, col: x }).node.focus();
+      }, false);
+      bindTap(byId('levels-back'), function () { soundCall('play', 'tap'); drawMenu(keyboardInput); });
+      bindTap(action, function () {
+        if (mode === 'demo' && demoReady) {
+          soundCall('play', 'tap');
+          startTask(keyboardInput);
+        } else if (mode === 'stuck') {
+          soundCall('play', 'tap');
+          task(keyboardInput);
+        } else if (mode === 'complete') {
+          if (levelIndex + 1 < levels.length) startLevel(levelIndex + 1);
+          else drawMenu(keyboardInput);
+        }
+      });
+      bindTap(retry, function () {
+        soundCall('play', 'tap');
+        if (mode === 'demo') demo();
+        else if (mode === 'task' && !busy) task(keyboardInput);
+      });
+      bindTap(hint, showHints);
+      bindTap(demoAgain, function () {
+        if (mode === 'task' && !busy) demo();
+      });
+      gear.addEventListener('touchstart', function (event) {
+        event.preventDefault();
+        if (event.touches.length === 1) startHold('touch', event.touches[0]);
+        else stopHold('touch');
+      }, false);
+      gear.addEventListener('touchmove', function (event) {
+        if (holdPoint && (event.touches.length !== 1 || !withinTapDistance(event.touches[0], holdPoint))) stopHold('touch');
+      }, false);
+      gear.addEventListener('touchend', function (event) {
+        event.preventDefault();
+        stopHold('touch');
+      }, false);
+      gear.addEventListener('touchcancel', function () { stopHold('touch'); }, false);
+      gear.addEventListener('mousedown', function (event) { if (event.button === 0) startHold('mouse'); }, false);
+      document.addEventListener('mouseup', function () { stopHold('mouse'); }, false);
+      gear.addEventListener('mouseleave', function () { stopHold('mouse'); }, false);
+      gear.addEventListener('contextmenu', function (event) { event.preventDefault(); }, false);
+      gear.addEventListener('blur', function () { if (holdTimer) stopHold(heldBy); }, false);
+      gear.addEventListener('keydown', function (event) {
+        if (event.keyCode === 13 || event.keyCode === 32) {
+          event.preventDefault();
+          startHold('key');
+        }
+      }, false);
+      document.addEventListener('keyup', function (event) {
+        if (event.keyCode === 13 || event.keyCode === 32) stopHold('key');
+      }, false);
+      parents.addEventListener('keydown', function (event) {
+        if (event.keyCode === 27) closeParents();
+        var first = parentsActions.hasAttribute('hidden') ? answers[0] : unlock;
+        if (event.keyCode === 9 && event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          cancel.focus();
+        } else if (event.keyCode === 9 && !event.shiftKey && document.activeElement === cancel) {
+          event.preventDefault();
+          first.focus();
+        }
+      }, false);
+      bindTap(parentsCheck, function (event) {
+        var i = indexedTarget(event.target, parentsCheck, 'data-answer');
+        if (i < 0 || parents.hasAttribute('hidden') || parentsCheck.hasAttribute('hidden')) return;
+        if (i === correctAnswer) {
+          setHidden(parentsCheck, true);
+          setHidden(parentsActions, false);
+          unlock.focus();
+        } else {
+          askParents();
+        }
+      });
+      bindTap(unlock, function () {
+        if (parents.hasAttribute('hidden') || parentsActions.hasAttribute('hidden')) return;
+        progress.all = true;
+        remember();
+        drawMenu(false);
+        closeParents();
+        soundCall('play', 'ok');
+      });
+      bindTap(reset, function () {
+        if (parents.hasAttribute('hidden') || parentsActions.hasAttribute('hidden') || !window.confirm('Wirklich zurücksetzen?')) return;
+        progress = emptyProgress();
+        remember();
+        drawMenu(false);
+        closeParents();
+        soundCall('play', 'tap');
+      });
+      bindTap(cancel, closeParents);
+      document.addEventListener('gesturestart', function (event) { event.preventDefault(); }, false);
+      window.addEventListener('resize', fitHeight, false);
+      window.addEventListener('orientationchange', function () {
+        fitHeight();
+        window.setTimeout(fitHeight, 300);
+      }, false);
+      fitHeight();
+      drawSound();
+      drawMenu(false);
+    }());
+  </script>
+</body>
+</html>
