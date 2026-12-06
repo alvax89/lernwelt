@@ -726,6 +726,35 @@
       beep(big);
     }
 
+    var audioUnlocked = false;
+    function unlockAudio() {
+      if (audioUnlocked) {
+        return;
+      }
+      try {
+        var Context = window.webkitAudioContext || window.AudioContext;
+        if (!Context) {
+          return;
+        }
+        if (!audio) {
+          audio = new Context();
+        }
+        if (audio.resume) {
+          audio.resume();
+        }
+        var buffer = audio.createBuffer(1, 1, 22050);
+        var source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audio.destination);
+        if (source.start) {
+          source.start(0);
+        } else if (source.noteOn) {
+          source.noteOn(0);
+        }
+        audioUnlocked = true;
+      } catch (ignored) {}
+    }
+
     function beep(big) {
       if (!settings.sound) {
         return;
@@ -737,6 +766,9 @@
         }
         if (!audio) {
           audio = new Context();
+        }
+        if (audio.state === 'suspended' && audio.resume) {
+          audio.resume();
         }
         var oscillator = audio.createOscillator();
         var gain = audio.createGain();
@@ -1019,6 +1051,7 @@
     }, false);
 
     app.addEventListener('touchend', function (event) {
+      unlockAudio();
       var button = buttonFrom(event.target);
       var point = event.changedTouches[0];
       var tracked = touch;
