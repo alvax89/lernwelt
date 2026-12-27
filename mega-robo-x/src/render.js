@@ -1,115 +1,133 @@
-import {brush,ink,white,gold,coral,aqua,hero,blade,icon} from './art.js'
+import {brush,white,gold,coral,aqua,ink,blade,icon} from './art.js'
+import {plate,rect} from './pixelart.js'
+import {prepareSprites,hero,enemySprite,muzzleOffset} from './sprites.js'
+import {explosions,heroEffects,projectile,impact,prepareEffects} from './effects.js'
 import {sky,levelArt} from './scenery.js'
 import {drawMenus} from './menu.js'
 import {stage} from './weapons.js'
 
-function robot(d,e,t){
-  const {rect:r,disc:o,panel,at,line,star}=d
+function robot(d,e,t,strong){
   if(!e.hp) return
-  const light=e.flash?white:coral,body=e.flash?white:'#c24661'
-  at(e.x+e.w/2,e.y+e.h/2,1,()=>{
-    if(e.type==='boss'){
-      const warn=['warning','windup'].includes(e.phase)
-      const shell=warn && t%16<8?gold:body
-      for(let k of [-1,1]){
-        panel(k*10-7,10,15,10,'#693963')
-        panel(k*16-7,-9,13,19,shell)
-        for(let j=0;j<3;j++) line(k*19,-4+j*5,k*27,1+j*5,white,3)
-        r(k*10-3,-20,7,10,ink)
-        r(k*10-2,-18,5,7,gold)
-      }
-      panel(-14,-16,28,30,shell);panel(-10,-12,23,12,ink)
-      r(-5,-8,5,4,gold);r(6,-8,5,4,gold)
-      r(-7,2,15,8,'#65304e')
-      if(e.phase==='rest'){ star(2,6,t%10<5?aqua:white);star(8,-27,gold) }
-      else blade(d,2,6,t,5)
-      if(warn){
-        r(-2,-34,4,7,gold);r(-2,-25,4,3,gold)
-        if(e.phase==='warning') for(let i=0;i<3;i++) icon(d,'arrow',34+i*12,12,gold)
-        else blade(d,26,-25,t,5)
-      }
-    }else if(e.type==='target'){
-      o(0,0,9,ink);o(0,0,8,light);o(0,0,5,white);o(0,0,3,coral)
-    }else if(e.type==='roll'){
-      o(0,0,9,ink);o(0,0,7,body);o(0,0,5,ink);o(0,0,2,gold)
-      for(let k=0;k<4;k++)r(Math.cos(t*.22+k*1.57)*6-1,Math.sin(t*.22+k*1.57)*6-1,3,3,light)
-    }else if(e.type==='cat'){
-      for(const k of [-1,1]){
-        r(k*8-3,-12,6,10,ink);r(k*8-1,-10,3,6,gold)
-      }
-      panel(-12,-8,24,20,body)
-      r(-8,-5,16,5,ink);r(-5,-4,3,2,gold);r(4,-4,3,2,gold)
-      panel(0,1,15,9,'#574163')
-      o(13,5,4,e.warn?gold:ink)
-      if(e.warn) star(14,5,t%10<5?white:coral)
-    }else{
-      r(-1,-9,2,5,ink);r(-8,-9,16,2,white)
-      panel(-9,-6,18,14,body);r(-6,-3,13,5,ink)
-      r(0,-2,5,3,gold);r(-4,6,8,3,ink);r(-2,9,4,2,aqua)
+  const x=e.x+e.w/2,y=e.y+e.h/2
+  if(e.type==='target'){
+    for(const [radius,color] of [[10,ink],[9,coral],[7,white],[5,coral],[3,white],[2,gold]]){
+      d.disc(x,y,radius,e.flash?white:color)
     }
-  },e.dir)
+    return
+  }
+  enemySprite(d,e,t)
+  impact(d.c,e,strong)
+  if(e.type==='cat' && e.warn) d.star(x+e.dir*16,y-5,t%10<5?white:coral)
+  if(e.type!=='boss') return
+  if(e.phase==='rest'){
+    d.star(x-8,e.y-23,aqua)
+    d.star(x+7,e.y-26,gold)
+  }
+  if(e.phase==='warning'||e.phase==='windup'){
+    d.text('!',x,e.y-29,14,t%16<8?gold:white)
+    if(e.phase==='warning'){
+      for(let i=0;i<3;i++){
+        d.at(x+e.dir*(35+i*12),e.y+27,1,()=>icon(d,'arrow',0,0,i===Math.floor(t/6)%3?white:gold),e.dir)
+      }
+    }else blade(d,x+e.dir*31,e.y-15,t)
+  }
 }
+
+// Die Originalfarben und Lichtkanten mit je einem Segment pro Energiepunkt.
+function paintEnergy(c,x,value,max,weapon=false){
+  const colors=weapon?['#a74832','#fa913c','#ffd367']:['#458a3d','#7dc950','#c5f78a']
+  const pitch=weapon?4:5
+  plate(c,x,8,14,88,'#b1b5c1','#0b101b')
+  for(let i=0;i<max;i++){
+    const y=92-(i+1)*pitch,full=value>i
+    rect(c,x+3,y,8,pitch-1,full?colors[0]:'#191f2a')
+    rect(c,x+4,y,6,pitch-2,full?colors[1]:'#252c37')
+    rect(c,x+4,y,6,1,full?colors[2]:'#353943')
+  }
+}
+
+function paintBossHUD(d,boss){
+  const c=d.c
+  plate(c,207,7,118,26,'#b0b8c8','#0b0d15')
+  d.text('MEGA-KRALLUS',266,15,7,'#f5d8c9')
+  for(const x of [219,312]){
+    rect(c,x-5,12,11,6,'#3f3548')
+    rect(c,x-3,10,7,10,'#534354')
+    rect(c,x-2,12,5,5,'#ffb750')
+    rect(c,x-2,12,5,2,'#fff1ab')
+  }
+  const fill=16*boss.hp/boss.maxHp
+  for(let i=0;i<16;i++){
+    const x=211+i*7,w=Math.min(6,Math.max(0,Math.round((fill-i)*6)))
+    rect(c,x,21,6,7,'#3f3548')
+    rect(c,x,21,w,7,'#ac4151')
+    rect(c,x,21,w,5,'#e47b9c')
+    rect(c,x,21,w,2,'#ffccac')
+  }
+}
+
 function hud(d,g){
-  const {rect:r,panel,text}=d
-  function bar(x,val,max,color){
-    panel(x,10,11,66,ink,'#6283a5')
-    for(let j=0;j<max;j++){
-      const h=60/max
-      r(x+3,73-(j+1)*h,5,h-1,j<val?color:'#344661')
-    }
-  }
+  const {panel,text}=d
   const p=g.player
-  bar(8,p.hp,p.maxHp,gold)
-  if(p.weapon==='saw') bar(21,g.items.energy,g.items.maxEnergy,coral)
-  panel(6,80,17,19,ink)
-  icon(d,'tank',14,89,g.items.tank?aqua:'#63748e')
-  if(g.items.dash){panel(6,102,17,19,ink);icon(d,'dash',15,111,aqua)}
-  if(g.connected){panel(304,10,22,18,ink);icon(d,'pad',315,18,aqua)}
-  if(g.boss){
-    panel(107,10,186,15,ink)
-    r(110,13,180,9,'#58334b');r(110,13,180*g.boss.hp/g.boss.maxHp,9,coral)
-    for(let j=1;j<16;j++)r(110+j*180/16,13,1,9,ink)
+  paintEnergy(d.c,8,p.hp,p.maxHp)
+  if(p.weapon==='saw') paintEnergy(d.c,25,g.items.energy,g.items.maxEnergy,true)
+  panel(6,101,18,20)
+  icon(d,'tank',15,111,g.items.tank?aqua:'#586176')
+  if(g.items.dash){
+    panel(6,126,18,20)
+    icon(d,'dash',16,135,aqua)
   }
+  if(g.connected){
+    const x=g.boss?178:301
+    panel(x,8,22,20)
+    icon(d,'pad',x+11,18,aqua)
+  }
+  if(g.boss) paintBossHUD(d,g.boss)
   if(g.won && g.scene==='practice'){
-    for(const dx of [-1,0,1]) for(const dy of [-1,0,1])
-      if(dx || dy) text('Übung',200+dx,18+dy,12,ink)
-    text('Übung',200,18,12,'#c3faff')
+    for(const dx of [-1,0,1]) for(const dy of [-1,0,1]){
+      if(dx || dy) text('ÜBUNG',200+dx,18+dy,14,'#091832')
+    }
+    text('ÜBUNG',200,18,14,'#c3faff')
   }
 }
+
 export function renderer(canvas){
   const c=canvas.getContext('2d',{alpha:false})
-  const d=brush(c), {rect:r,disc:o,star}=d
+  const d=brush(c), updateExplosions=explosions()
   c.imageSmoothingEnabled=false
+  if(c.drawImage){
+    prepareSprites()
+    prepareEffects()
+  }
   return (g,t)=>{
     if(g.scene!=='title'){
-      const p=g.player,f=g.frame
-      sky(d,g.cam,f)
+      const p=g.player,f=g.frame,fx=updateExplosions(g)
+      const power=Math.max(stage(p.charge),g.shots.at(-1)?.power??0)
+      sky(d,g.cam)
       c.save()
-      c.translate(-Math.round(g.cam.x),-Math.round(g.cam.y))
+      c.translate(fx.x-Math.round(g.cam.x),fx.y-Math.round(g.cam.y))
       levelArt(d,g)
-      for(const e of g.enemies) robot(d,e,f)
-      if(g.boss) robot(d,g.boss,f)
-      for(const item of g.drops){o(item.x+5,item.y+5,5,ink);star(item.x+5,item.y+5,aqua)}
-      for(const b of [...g.shots,...g.hostile]){
-        const x=b.x+b.w/2,y=b.y+b.h/2
-        if(['saw','blade'].includes(b.type)) blade(d,x,y,f)
-        else{
-          o(x,y,Math.floor(b.w/2)+1,ink)
-          o(x,y,Math.floor(b.w/2),b.type==='orb'?coral:b.power===2?gold:aqua)
-          o(x,y,Math.floor(b.w*.28),white)
-        }
+      for(const e of g.enemies) robot(d,e,f,power===2)
+      if(g.boss) robot(d,g.boss,f,power===2)
+      for(const item of g.drops){
+        d.disc(item.x+5,item.y+5,5,ink)
+        d.star(item.x+5,item.y+5,aqua)
       }
-      for(const a of g.trails){c.globalAlpha=a.life/21;hero(d,a,f)}
+      for(const a of g.trails.slice(0,3)){
+        c.globalAlpha=a.life/18
+        hero(d,a,f)
+      }
       c.globalAlpha=1
-      if(p.charge){
-        const power=stage(p.charge)
-        for(let j=0;j<4+power*3;j++){
-          const a=j*2.4+f*.15,rad=power?16:9
-          star(p.x+7+Math.cos(a)*rad,p.y+10+Math.sin(a)*rad,power===2?gold:power?aqua:white)
-        }
+      if(!p.inv || (p.hurt ? p.hurt%5>=2 : p.inv%8<5)) hero(d,p,f)
+      heroEffects(d,p,f,muzzleOffset,power)
+      for(const b of [...g.shots,...g.hostile]){
+        if(b.type==='saw'||b.type==='blade') blade(d,b.x+b.w/2,b.y+b.h/2,f)
+        else projectile(d,b,f)
       }
-      if(!p.inv || p.inv%8<5) hero(d,p,f)
-      for(const z of g.particles)r(z.x,z.y,z.life>8?3:1,2,z.life>13?white:z.color)
+      for(const z of g.particles){
+        if(z.color==='#ffe971') d.rect(z.x,z.y,z.life>8?3:1,2,z.life>13?white:z.color)
+      }
+      fx.paint(c)
       c.restore()
       hud(d,g)
     }

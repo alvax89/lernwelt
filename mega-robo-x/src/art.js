@@ -1,5 +1,7 @@
-// Pixel primitives shared by the level, the title and the menu icons.
-export const ink='#091832',white='#fff9dc',gold='#ffda58',aqua='#3ffff1',coral='#ff6657'
+import {bitmap, plate, ink, white, gold, star as sparkle} from './pixelart.js'
+export {ink, white, gold}
+export const aqua='#9de8ff', coral='#f48758', steel='#8591aa'
+
 export function brush(c){
   const rect=(x,y,w,h,color)=>{
     c.fillStyle=color
@@ -15,17 +17,26 @@ export function brush(c){
     const n=Math.max(Math.abs(X-x),Math.abs(Y-y),1)
     for(let i=0;i<=n;i++) rect(x+(X-x)*i/n,y+(Y-y)*i/n,w,w,color)
   }
-  function panel(x,y,w,h,bg,edge=ink){
-    rect(x+2,y,w-4,h,edge);rect(x,y+2,w,h-4,edge)
-    rect(x+2,y+2,w-4,h-4,bg)
+  function panel(x,y,w,h,bg='#13182b',edge=steel){
+    x=Math.round(x)
+    y=Math.round(y)
+    plate(c,x,y,w,h,edge,bg)
+    rect(x+3,y,w-6,1,edge===gold?'#fff1ab':'#bec8d5')
+    rect(x+3,y+h-2,w-6,1,edge===gold?'#d39245':'#454660')
   }
-  function text(str,x,y,size=10,color=white,align='center',maxWidth){
-    c.font='900 '+size+'px system-ui, sans-serif'
-    c.textAlign=align
-    c.textBaseline='middle'
-    c.fillStyle=color
-    if(maxWidth) c.fillText(str,Math.round(x),Math.round(y),maxWidth)
-    else c.fillText(str,Math.round(x),Math.round(y))
+  function text(value,x,y,size=10,color=white,align='center',maxWidth){
+    const str=String(value)
+    // Einfache Zeichenkontexte ohne Bildunterstützung können Text direkt ausgeben.
+    if(!c.drawImage){
+      c.fillStyle=color
+      c.textAlign=align
+      c.fillText(str,Math.round(x),Math.round(y),maxWidth)
+      return
+    }
+    const units=str.length*6-1
+    const scale=Math.max(1,Math.min(Math.round(size/7),Math.floor((maxWidth??400)/units)))
+    const left=align==='left'?x:x-units*scale/2
+    bitmap(c,str,Math.round(left),Math.round(y-3.5*scale),scale,color)
   }
   function at(x,y,scale,fn,dir=1){
     c.save()
@@ -34,50 +45,8 @@ export function brush(c){
     fn()
     c.restore()
   }
-  function star(x,y,col=white){
-    rect(x-2,y,5,1,col);rect(x,y-2,1,5,col)
-  }
+  function star(x,y,col=white){sparkle(c,Math.round(x),Math.round(y),2,col)}
   return {c,rect,disc,line,panel,text,at,star}
-}
-export function hero(d,p,t,zoom=1){
-  const {rect:r,disc:o,at,line}=d
-  const saw=p.weapon==='saw'
-  const shell=saw?'#ff772f':'#078fe3',lit=saw?'#ffdd58':aqua,shade=saw?'#bb3043':'#2850ab'
-  const running=p.grounded && Math.abs(p.vx)>.3
-  const dash=p.dashTime || p.dashAir
-  const phase=running?Math.round(Math.sin(t*.43)*4):0
-  at(p.x+7,p.y+22,zoom,()=>{
-    // Segmented boots with wide magnetic soles.
-    function foot(x,y){
-      r(x-3,y-6,6,6,ink);r(x-2,y-5,4,3,shade)
-      r(x-3,y-4,7,4,ink);r(x-2,y-3,5,2,shell);r(x-2,y-3,3,1,lit)
-    }
-    foot(-4-(dash?5:phase),dash?-2:p.slide?-6:!p.grounded?-4:Math.min(0,phase))
-    foot(3+(dash?3:phase),p.slide?-2:!p.grounded?-1:Math.min(0,-phase))
-    at(dash?3:0,dash?4:running && Math.abs(phase)>2?1:0,1,()=>{
-      // Flight scarf and backpack.
-      const flutter=Math.floor(Math.sin(t*.13)*1.4)
-      r(-10,-12,6,6,ink);r(-9,-11,4,4,shade)
-      line(-5,-12,-12,-13+flutter,'#c5284a',3)
-      line(-11,-13+flutter,-15,-15+flutter,coral,2)
-      r(-6,-13,12,9,ink);r(-5,-12,9,6,shade);r(-4,-11,8,4,shell)
-      r(-2,-10,6,2,white);r(0,-8,2,1,white)
-      r(-8,-11,5,6,ink);r(-7,-10,3,3,shell);r(-7,-10,2,1,lit)
-      // Rounded pressure helmet, aerial and wraparound visor.
-      r(-7,-21,14,8,ink);r(-5,-23,10,12,ink);r(-8,-19,16,5,ink)
-      r(-6,-20,12,6,shell);r(-4,-22,8,3,shell)
-      r(-4,-22,7,1,lit);r(-6,-20,3,2,lit)
-      r(-5,-25,2,4,ink);r(-5,-26,2,2,gold)
-      r(-3,-19,11,6,ink);r(-1,-18,8,4,'#174266')
-      r(0,-18,2,3,gold);r(5,-18,2,3,gold);r(0,-18,2,1,white);r(5,-18,2,1,white)
-      r(-5,-14,10,2,shade);r(-2,-14,8,1,lit)
-      o(-6,-16,2,ink);o(-6,-16,1,lit)
-      r(-5,-12,9,2,coral);r(-1,-12,4,1,gold)
-      const y=p.slide?-8:-10
-      r(3,y,9,6,ink);r(4,y+1,7,4,shade);r(4,y+1,6,2,shell)
-      r(7,y-1,5,7,ink);r(8,y,3,5,lit);r(10,y+1,2,3,ink);r(11,y+1,1,3,gold)
-    })
-  },p.slide?-p.wall:p.dir)
 }
 export function blade(d,x,y,t,r=6){
   const {disc:o,rect}=d

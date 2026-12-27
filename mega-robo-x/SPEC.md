@@ -1,6 +1,10 @@
 # Mega-Robo X | Steckbrief
 
-**v0.1 · 27.12.2026 · Schritt 3**
+**v0.2 · 27.12.2026 · Plasma-Robo-Look**
+
+Die Pixelgrafik und die Bitmap-Schrift stammen aus Aylx’ Plasma-Robo. Im Spiel werden die Sprites an der Fusskante ausgerichtet. Die Trefferflächen bleiben gleich. Die Kamera wackelt bei Explosionen kurz, die Anzeigen bleiben ruhig. Links zeigen grüne Segmente die Lebensenergie und orange Segmente die Energie der Krallen-Säge. Rechts erscheint im Bosskampf das Lebensband.
+
+Das Inventar zeigt acht Symbole in vier Reihen. Oben stehen die Waffen mit Munitionsbalken, darunter Tank und Tankladung, dann Waffenladung und Dash-Stiefel. Zahnrad und Rückpfeil schliessen das Raster ab. Die dreifach vergrösserte Vorschau folgt der Waffenwahl. Die Schaltflächen haben weiterhin ihre zugänglichen Namen.
 
 ## Ziel und Zielgruppe
 
@@ -40,7 +44,7 @@ Sprung halten für mehr Höhe. An eine Wand drücken, beim Rutschen erneut sprin
 2. Freiwillige Dash-Kapsel mit drei Aufgaben. Danach folgen Kanonen-Kater und Brumm-Bot.
 3. Zwei Aufgaben öffnen das Checkpoint-Tor und füllen alle Energien auf. Nach einem Sturz oder bei leerer Lebensenergie geht es hier oder am Start weiter. Freischaltungen bleiben erhalten.
 4. Die freiwillige Ladestation füllt Tank und Waffen-Energie nach zwei Aufgaben. Danach folgen drei Gruben und ein Turbo-Rolli.
-5. Drei Aufgaben öffnen die Boss-Tür. In der Arena wechseln sich angekündigter Sprint, Sprung mit Sägenwurf und Verschnaufpause ab. Der Sieg schaltet die orange Krallen-Säge und den Übungsmodus frei.
+5. Drei Aufgaben öffnen die Boss-Tür. In der Arena wechseln sich angekündigter Sprint, Sprung mit Sägenwurf und Verschnaufpause ab. Der Sieg schaltet die Krallen-Säge mit rot-goldenem Anzug und den Übungsmodus frei.
 
 Aufgaben starten am Boden durch Interaktion. Im Inventar genügt je eine Aufgabe für Tank oder Waffen-Energie an einem sicheren Ort. Eigene Schüsse auf Kollisionskurs und die ersten 0,75 Sekunden nach jedem Gegnertreffer sperren die Aufgaben. Übungsziele sind ausgenommen. Der volle Tank heilt einmal vollständig. Die Welt ruht in Inventar und Rechenfenster.
 
@@ -52,4 +56,4 @@ Das Eltern-Menü ist am Titel und im Inventar erreichbar. Vorgaben sind Plus bis
 
 Node-Tests prüfen Physik, Eingaben, Mathe, Kämpfe, Inventar, Oberflächenlogik und vollständige Wege mit und ohne Dash. Playwright prüft beide Zielgrössen gemäss README. Spielgefühl, Ton und Leistung sind am Gerät zu beurteilen.
 
-Schritt 4 umfasst finale Sprites. Weitere Bosse, Waffen und Levels mit Eis-Block, Feuer-Welle und Titan-Kater bleiben offen.
+Weitere Bosse, Waffen und Levels mit Eis-Block, Feuer-Welle und Titan-Kater bleiben offen.

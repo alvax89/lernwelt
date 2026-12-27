@@ -1,6 +1,8 @@
 # Mega-Robo X
 
-Grey-Box-Spiel für moderne Browser, v0.1 vom 27.12.2026. Es braucht keinen Build und keine npm-Pakete.
+**v0.2.0 vom 27.12.2026** bringt den Plasma-Robo-Look mit Pixel-Sprites, Nachtstadt, Stahlträgern und Bitmap-Schrift. Das Spiel läuft ohne Build und ohne npm-Pakete.
+
+Im Inventar wechselt die grosse Vorschau beim Anwählen der Waffen zwischen Blau und Rot-Gold. Der Tank heilt, die beiden Blitze mit Plus laden Tank oder Waffe per Rechenaufgabe. Ein leuchtender Stiefel zeigt den freigeschalteten Dash.
 
 ## Lokal spielen
 
@@ -24,5 +26,7 @@ node --test --test-isolation=none tests/*.test.js
 Die zweite Variante zeigt jeden Test einzeln. Für den zusätzlichen Browsercheck bei laufendem Server im Repo-Hauptordner braucht es Python-Playwright und Chromium. Bei lokal installiertem Chrome kann die Option `--chrome` ergänzt werden.
 
 ```sh
-python3 tests/browser.py http://127.0.0.1:8000/mega-robo-x/
+python3 tests/browser.py http://127.0.0.1:8000/mega-robo-x/ --output ./vorschau
 ```
+
+Der Test speichert sechs Bilder mit 1280 × 720 Pixeln und die Handyansichten mit 844 × 390 Pixeln unter `handy/`. Ohne `--output` verwendet er `/workspace/mega-robo-x-preview/`. Mit `--reference PFAD` lässt sich zusätzlich die lokale Plasma-Robo-HTML-Datei zum Vergleich aufnehmen.

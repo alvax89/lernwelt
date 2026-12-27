@@ -124,7 +124,7 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
   m.startBoss();tick();assert.ok(m.state().bossHp)
   m.defeatBoss();tick();assert.equal(g.scene,'victory')
   els.overlay.children[0].onclick();tick();assert.equal(g.scene,'practice')
-  const practice=texts.filter(t=>t.s==='Übung')
+  const practice=texts.filter(t=>t.s==='ÜBUNG')
   assert.equal(practice.at(-1).color,'#c3faff')
   assert.equal(practice.filter(t=>t.color==='#091832').length,8)
   assert.ok(m.equip('saw'));m.openInventory();tick();m.closeInventory()
