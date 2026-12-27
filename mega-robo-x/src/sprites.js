@@ -1413,10 +1413,19 @@ function suit(palette) {
   return frames
 }
 
+function recolor(colors){
+  const palette=HERO_PAL.slice()
+  const groups=[[5,9,13,25,45],[30,53,54,4,19,31],[10,11,15,16,20,47],[40,48,6,41],[7,26,35,39,43,2,8,18,38,42]]
+  groups.forEach((indices,k)=>{for(const i of indices) palette[i]=colors[k]})
+  return suit(palette)
+}
 let suits, foes
 export function prepareSprites() {
   if (suits) return
-  suits = {blaster: suit(HERO_PAL), saw: suit(redGold)}
+  suits = {blaster: suit(HERO_PAL), saw: suit(redGold),
+    ice:recolor(['#172650','#27538c','#588dd5','#acf2ff','#ffffff']),
+    volt:recolor(['#321935','#5d3281','#9953aa','#e9ab36','#ffed6e']),
+    storm:recolor(['#132e38','#185349','#228a5c','#79c994','#e2e6ed'])}
   foes = {}
   for (const [type, key] of Object.entries({bee:'brumm', roll:'rolli', cat:'kater', boss:'titan'})) {
     const {art, palette} = ENEMY_VARIANTS[key]
@@ -1428,7 +1437,8 @@ export function prepareSprites() {
 // Die Füsse bleiben auf der Kollisionskante, unabhängig von der Bildgrösse.
 export function hero(d, p, t, scale = .75) {
   if (!suits) return
-  const frames = suits[p.weapon ?? 'blaster']
+  const charge=p.charge>=90?'volt':p.charge>=30?'ice':null
+  const frames = suits[charge && t%8<5 ? charge : p.weapon ?? 'blaster']
   const dir = p.slide ? -p.wall : p.dir
   const dash = p.dashTime || p.dashAir
   let frame = frames.idle, dx = 0, dy = 0

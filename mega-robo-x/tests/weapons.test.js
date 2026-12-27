@@ -8,13 +8,13 @@ import {start} from './helpers.js'
 test('three simultaneous blaster shots and no energy cost',()=>{
   const g=start()
   for(let i=0;i<4;i++){g.player.cool=0;assert.equal(fire(g),i<3)}
-  assert.equal(g.shots.length,3);assert.equal(g.items.energy,20)
+  assert.equal(g.shots.length,3);assert.equal(g.items.ammo.saw,20)
 })
-test('charge at 33 and 75 ticks, sound at each threshold, fire on release',()=>{
-  assert.deepEqual([0,32,33,74,75].map(stage),[0,0,1,1,2])
+test('charge at 30 and 90 ticks, sound at each threshold, fire on release',()=>{
+  assert.deepEqual([0,29,30,89,90].map(stage),[0,0,1,1,2])
   const g=start(),sounds=[]
   g.fx=n=>sounds.push(n)
-  for(let i=0;i<75;i++)trigger(g,{shoot:true,pressed:{shoot:i===0}})
+  for(let i=0;i<90;i++)trigger(g,{shoot:true,pressed:{shoot:i===0}})
   trigger(g,{released:{shoot:true}})
   assert.deepEqual(sounds,['shoot','charge','charge','blast'])
   assert.equal(g.player.charge,0);assert.ok(g.shots[1].pierce)
@@ -30,13 +30,13 @@ test('full charge passes through two enemies, small shot hits just one',()=>{
   }
 })
 test('saw locked before boss, victory changes palette and enables limited ammo',()=>{
-  const g=start()
+  const g=start('fire')
   assert.equal(equip(g,'saw'),false)
   startBoss(g);victory(g)
   assert.ok(g.items.saw);assert.equal(g.player.color,'orange')
-  g.items.energy=1
+  g.items.ammo.saw=1
   assert.ok(fire(g));assert.equal(g.shots[0].type,'saw')
-  assert.equal(g.items.energy,0)
+  assert.equal(g.items.ammo.saw,0)
   g.player.cool=0
   assert.equal(fire(g),false)
 })
@@ -78,11 +78,11 @@ test('when only charged shots remain the next release waits for a free slot',()=
     fire(g,1)
   }
   g.player.cool=0
-  g.player.charge=75
+  g.player.charge=90
   g.shots[0].life=1
   step(g,{released:{shoot:true}})
   assert.equal(g.shots.length,2)
-  assert.equal(g.player.charge,75)
+  assert.equal(g.player.charge,90)
   step(g)
   assert.deepEqual(g.shots.map(b=>b.power),[1,1,2])
   assert.equal(g.player.charge,0)

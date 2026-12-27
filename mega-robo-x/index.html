@@ -10,7 +10,7 @@
 </head>
 <body>
   <main id="stage" aria-label="Mega-Robo X">
-    <canvas id="world" width="400" height="225" aria-label="Plasma-Robo im Wolkenwerk"></canvas>
+    <canvas id="world" width="400" height="225" aria-label="Mega-Robo X"></canvas>
     <div id="overlay"></div>
   </main>
   <div id="touch" hidden>
@@ -21,12 +21,13 @@
       <button data-action="down" aria-label="Benutzen">▼</button>
     </div>
     <div id="actions">
+      <button data-action="next" aria-label="Waffe wechseln">⇄</button>
+      <button data-action="inventory" aria-label="Tasche">▤</button>
       <button data-action="dash" aria-label="Dash">»</button>
       <button data-action="shoot" aria-label="Schuss">◎</button>
       <button data-action="jump" aria-label="Sprung">⬆</button>
     </div>
   </div>
-  <button id="toggle">Touch</button>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

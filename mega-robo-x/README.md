@@ -1,32 +1,50 @@
 # Mega-Robo X
 
-**v0.2.0 vom 27.12.2026** bringt den Plasma-Robo-Look mit Pixel-Sprites, Nachtstadt, Stahlträgern und Bitmap-Schrift. Das Spiel läuft ohne Build und ohne npm-Pakete.
+**Version 1.0.0 · 27.12.2026** · Mathe und Action für Ares
 
-Im Inventar wechselt die grosse Vorschau beim Anwählen der Waffen zwischen Blau und Rot-Gold. Der Tank heilt, die beiden Blitze mit Plus laden Tank oder Waffe per Rechenaufgabe. Ein leuchtender Stiefel zeigt den freigeschalteten Dash.
+Plasma-Robo startet auf der Nacht-Autobahn. Besiege den Summ-Kopter und Panzer-Brumm, dann kannst du die vier weiteren Welten in beliebiger Reihenfolge spielen. In jeder wartet eine neue Waffe. Alle Wege sind ohne Dash möglich.
 
 ## Lokal spielen
 
-Im Repo-Hauptordner `python3 -m http.server 8000 --bind 127.0.0.1` starten und [Mega-Robo X öffnen](http://127.0.0.1:8000/mega-robo-x/). Bei einem Server direkt im Spielordner liegt das Spiel unter [localhost](http://127.0.0.1:8000/). ES-Module brauchen HTTP.
+Im Ordner `mega-robo-x/` ausführen und [das Spiel öffnen](http://127.0.0.1:8000/).
 
-## Tastenhilfe
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-Auf dem Titelbild und in der Pause zeigt das Spiel die wichtigsten Tasten. Mit **←/→** oder **A/D** laufen, mit **Leertaste** oder **Z** springen. **X** schiesst. Zum Laden **X halten** und dann loslassen. **↓** oder **S** öffnet Stationen. **Tab** oder **I** öffnet das Inventar, **Esc** pausiert das Spiel.
+Auch ein statischer Server im übergeordneten Projekt funktioniert mit dem Pfad `/mega-robo-x/`. ES-Module benötigen HTTP. Alle Grafiken, Schriften und Klänge entstehen lokal. Es gibt keinen Build und keine Paketinstallation fürs Spiel.
 
-Im Schacht an der Wand nochmals springen und zur anderen Seite lenken. Nach der Kapsel zeigt der Stiefel **Shift** für den Dash an. Alle Tasten, auch **W** für den Sprung, stehen in [SPEC.md](SPEC.md).
+## Erste Schritte
+
+- **Start** und dann das Bild in der Mitte wählen. Mit den Pfeilen oder A/D laufen. Leertaste zum Springen halten, X zum Schiessen und Laden.
+- **Schacht** an der Wand hochspringen. Beim Kontakt kurz loslassen, nochmals springen und zur anderen Wand lenken. Einfacher geht es mit gedrückter Richtung zur rechten Wand und wiederholten Sprüngen. Über dem Schacht lohnt sich ein Blick nach links.
+- **Tore** am Boden mit ↓ oder S öffnen. Nach einem Fehler helfen Zählkugeln. Es gibt keinen Zeitdruck. Nach dem Checkpoint sind Energie und Munition wieder voll.
+- **Inventar** mit I, E oder Tab öffnen. Die fünf Waffen liegen oben. Die Karte unten links führt zur Weltauswahl. Das Zahnrad öffnet die Elternoptionen. Der Rückpfeil setzt das Spiel fort.
+- **Touch** links lenken, rechts springen, schiessen, dashen und wechseln. Auf dem iPad ist Hochformat möglich. Auf dem Handy ist Querformat vorgesehen.
+- **Controller** per Bluetooth oder Kabel im Betriebssystem verbinden. Im Spiel eine Taste drücken. Bricht die Verbindung bei einer aktiven Eingabe ab, pausiert das Spiel. Unter Eltern lässt sich der Controller testen. Start schliesst den Test.
+
+Die [Spielbeschreibung](SPEC.md) enthält Steuerung, Ausrüstung, Speicherdaten und Quellen.
 
 ## Prüfen
 
-Im Spielordner mit Node.js 24 ausführen.
+Im Spielordner mit Node.js 24 ausführen. Der zweite Testbefehl zeigt die Einzeltests.
 
 ```sh
+for file in src/*.js tests/*.js; do node --check "$file" || exit 1; done
 node --test tests/
 node --test --test-isolation=none tests/*.test.js
 ```
 
-Die zweite Variante zeigt jeden Test einzeln. Für den zusätzlichen Browsercheck bei laufendem Server im Repo-Hauptordner braucht es Python-Playwright und Chromium. Bei lokal installiertem Chrome kann die Option `--chrome` ergänzt werden.
+Der ausführliche Durchlauf prüft 270 Kombinationen aus fünf Welten, 18 Startzeiten und drei Absprungpunkten bis zum Sieg mit dem Blaster.
 
 ```sh
-python3 tests/browser.py http://127.0.0.1:8000/mega-robo-x/ --output ./vorschau
+MRX_SWEEP=1 node --test --test-isolation=none tests/e2e.test.js
 ```
 
-Der Test speichert sechs Bilder mit 1280 × 720 Pixeln und die Handyansichten mit 844 × 390 Pixeln unter `handy/`. Ohne `--output` verwendet er `/workspace/mega-robo-x-preview/`. Mit `--reference PFAD` lässt sich zusätzlich die lokale Plasma-Robo-HTML-Datei zum Vergleich aufnehmen.
+Für die Browserabnahme den lokalen Server laufen lassen. Python-Playwright und Chrome werden nur für diesen Test benötigt.
+
+```sh
+python3 tests/browser.py http://127.0.0.1:8000/ --out ./vorschau
+```
+
+Vorgabe ist `/usr/bin/google-chrome`. Mit `--chrome PFAD` lässt sich eine andere Installation wählen. Der Check erzeugt acht PNG-Dateien direkt im Ausgabeordner und prüft Desktop, beide iPad-Ausrichtungen und Handy. Hinweise zur Geräteabnahme stehen in [REGELN.md](REGELN.md).

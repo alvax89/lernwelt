@@ -1,11 +1,19 @@
 import {overlap} from './level.js'
-export function enemy(type,x,y){
+export function enemy(type,x,y,amplitude=14){
   const hp={bee:2,roll:3,cat:4,target:3}[type]
-  return {type,x,y,home:x,base:y,w:type==='cat'?24:18,h:type==='cat'?23:18,
+  return {type,x,y,home:x,base:y,amplitude,w:type==='cat'?24:18,h:type==='cat'?23:18,
     hp,maxHp:hp,dir:-1,tick:0,flash:0,warn:false,sleep:0}
 }
-export const enemies=()=>[enemy('bee',182,333),enemy('roll',305,352),
-  enemy('cat',781,161),enemy('bee',842,150),enemy('roll',1580,154)]
+export function enemies({id,shaft}){
+  const group=[enemy('bee',id==='storm'?326:182,333),enemy('roll',shaft-135,352)]
+  if(id!=='intro') group.push(enemy('cat',id==='ice'?781:827,161))
+  if(id==='ice') group.push(enemy('bee',842,150),enemy('roll',1580,154))
+  if(id==='intro') group.push(enemy('bee',1350,148),enemy('roll',1510,166))
+  if(id==='volt') group.push(enemy('roll',1310,166),enemy('bee',1490,138))
+  if(id==='storm') group.push(enemy('bee',1136,158,8),enemy('bee',1468,158,8))
+  if(id==='fire') group.push(enemy('bee',1250,127),enemy('roll',1505,150))
+  return group
+}
 export function damage(e,n){
   if(e.hp<=0) return false
   e.hp=Math.max(0,e.hp-n)
@@ -21,7 +29,7 @@ export function patrol(e,p,blocks,hostile){
   e.tick++
   if(e.type==='bee'){
     e.x=e.home+Math.sin(e.tick*.035)*50
-    e.y=e.base+Math.sin(e.tick*.066)*14
+    e.y=e.base+Math.sin(e.tick*.066)*e.amplitude
   }
   if(e.type==='roll'){
     const x=e.x+e.dir*1.65

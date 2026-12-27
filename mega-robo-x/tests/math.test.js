@@ -50,7 +50,7 @@ test('unlimited wrong answers keep question, health and world frozen and give he
 test('all station lengths and rewards, including checkpoint health',()=>{
   for(const [kind,total] of Object.entries({checkpoint:2,boss:3,dash:3,station:2})){
     const g=start()
-    g.player.hp=2;g.items.energy=0;g.items.tank=false
+    g.player.hp=2;g.items.ammo.saw=0;g.items.tank=false;g.items.sub=true
     assert.ok(openMath(g,kind))
     for(let n=0;n<total;n++){
       assert.equal(g.scene,'math');assert.equal(g.math.done,n);assert.ok(!g.open[kind])
@@ -60,7 +60,7 @@ test('all station lengths and rewards, including checkpoint health',()=>{
     assert.equal(g.scene,'play');assert.equal(g.math,null)
     if(kind!=='station') assert.ok(g.open[kind])
     if(kind==='checkpoint') assert.ok(g.checkpoint && g.player.hp===16)
-    if(kind==='station'||kind==='checkpoint')assert.ok(g.items.energy===20 && g.items.tank)
+    if(kind==='station'||kind==='checkpoint')assert.ok(g.items.ammo.saw===20 && g.items.tank)
     if(kind==='dash')assert.ok(g.items.dash)
   }
 })
@@ -71,7 +71,7 @@ test('cannot open math midair, near an enemy or in a boss fight',()=>{
   g.player.grounded=true;g.player.y=162;g.player.x=780
   assert.equal(openMath(g,'tank'),false)
   startBoss(g);assert.equal(openMath(g,'energy'),false)
-  tap(g,'inventory');choose(g,3);assert.equal(g.scene,'inventory')
+  tap(g,'inventory');choose(g,6);assert.equal(g.scene,'inventory')
 })
 test('cancel does not grant reward, returning requires solving the quiz',()=>{
   const g=start()
@@ -93,20 +93,22 @@ test('settings round-trip, malformed storage, absent or blocked storage',()=>{
 })
 test('inventory quiz waits until an incoming plasma ball has passed',()=>{
   const g=start()
+  g.items.sub=true
   g.hostile.push({type:'orb',x:158,y:358,vx:-1.65,life:80})
-  tap(g,'inventory');choose(g,3)
+  tap(g,'inventory');choose(g,6)
   assert.equal(g.scene,'inventory')
   g.hostile[0].vx=1.65
-  choose(g,3);assert.equal(g.scene,'math')
+  choose(g,6);assert.equal(g.scene,'math')
 })
 test('ranged combat at x=600 blocks both refills in flight, on hit and until combat ends',()=>{
   const g=start()
   Object.assign(g.player,{x:600,y:162,dir:1})
+  g.items.sub=true
   const cat=g.enemies.find(e=>e.type==='cat')
   const blocked=()=>{
     assert.equal(safe(g),false)
     tap(g,'inventory')
-    for(const k of [3,4]){
+    for(const k of [6,7]){
       choose(g,k)
       assert.equal(g.scene,'inventory')
       assert.equal(g.math,null)
@@ -135,21 +137,15 @@ test('ranged combat at x=600 blocks both refills in flight, on hit and until com
   }
   assert.ok(remaining>30 && remaining<=90)
   step(g);assert.ok(safe(g))
-  tap(g,'inventory');choose(g,3)
+  tap(g,'inventory');choose(g,6)
   assert.equal(g.math.kind,'tank')
-  solve(g);choose(g,4);assert.equal(g.math.kind,'energy')
+  solve(g);choose(g,7);assert.equal(g.math.kind,'energy')
 })
-test('shots away from enemies, behind a closed gate and at practice targets allow math',()=>{
+test('shots away from enemies and behind a closed gate allow math',()=>{
   const g=start()
   Object.assign(g.player,{x:600,y:162,dir:-1})
   tap(g,'shoot');assert.ok(safe(g))
   Object.assign(g.player,{x:1053,dir:-1,cool:0})
   tap(g,'shoot');assert.ok(safe(g))
-  startBoss(g);victory(g);back(g)
-  tap(g,'inventory');choose(g,0)
-  g.player.dir=1;g.player.cool=0
-  tap(g,'shoot');assert.ok(safe(g))
-  for(let k=1;k<10;k++) step(g)
-  assert.ok(g.enemies[0].flash)
   assert.ok(openMath(g,'energy'))
 })

@@ -1,59 +1,78 @@
-# Mega-Robo X | Steckbrief
+# Mega-Robo X | Spielbeschreibung
 
-**v0.2 · 27.12.2026 · Plasma-Robo-Look**
+**v1.0.0 · 27.12.2026 · Deutsch (Schweiz)**
 
-Die Pixelgrafik und die Bitmap-Schrift stammen aus Aylx’ Plasma-Robo. Im Spiel werden die Sprites an der Fusskante ausgerichtet. Die Trefferflächen bleiben gleich. Die Kamera wackelt bei Explosionen kurz, die Anzeigen bleiben ruhig. Links zeigen grüne Segmente die Lebensenergie und orange Segmente die Energie der Krallen-Säge. Rechts erscheint im Bosskampf das Lebensband.
+Ares steuert Plasma-Robo selbst. Die Mitte der Weltauswahl zeigt die Autobahn. Nach dem ersten Sieg stehen die vier äusseren Porträts frei. Graue Porträts mit grünem Haken lassen sich erneut spielen. Nach jedem Sieg kehrt das Spiel zur Auswahl zurück.
 
-Das Inventar zeigt acht Symbole in vier Reihen. Oben stehen die Waffen mit Munitionsbalken, darunter Tank und Tankladung, dann Waffenladung und Dash-Stiefel. Zahnrad und Rückpfeil schliessen das Raster ab. Die dreifach vergrösserte Vorschau folgt der Waffenwahl. Die Schaltflächen haben weiterhin ihre zugänglichen Namen.
+## Die fünf Wege
 
-## Ziel und Zielgruppe
+| Welt und ID | Strecke | Freiwilliger Fund | Gegner am Ende | Belohnung |
+| --- | --- | --- | --- | --- |
+| Intro-Autobahn `intro` | Nachtstadt, tragende Auto-Roboter, rauchender und einstürzender Belag, Flieger, Summ-Kopter | Ladestation | Panzer-Brumm | Vier freie Welten |
+| Eis-Gletscher `ice` | Eis mit langem Bremsweg, Klippen und Schnee | Dash-Stiefel | Frost-Pingu | Eis-Schuss, blau und weiss |
+| Funken-Kraftwerk `volt` | Förderbänder und zeitweise verschwindende Strombrücken mit Taktanzeige | Schutz-Rüstung | Volt-Affe | Funken-Blitz, gelb und violett |
+| Sturm-Luftschiff `storm` | Wolkendeck, bewegliche Plattformen und sichtbare Windböen | Mega-Buster | Sturm-Falke | Sturm-Tornado, grün und silbern |
+| Feuer-Fabrik `fire` | Lava, versetzte Inseln und Förderbänder | Sub-Tank | Mega-Krallus | Krallen-Säge, rot und golden |
 
-Ares (5) steuert Plasma-Robo selbst durchs Wolkenwerk. Kurze Rechenpausen öffnen Tore und laden Ausrüstung. Die Aufgaben können ohne Zeitdruck wiederholt werden.
+Alle Wege haben einen Aufstieg zwischen zwei Wänden. Über der linken Schachtwand der vier Boss-Welten liegt jeweils ein Herz-Tank. Jeder erhöht die maximale Energie einmal um zwei Punkte. Bei Lava oder einem Sturz verliert der Held zwei Punkte und landet auf dem letzten sicheren Boden. Nach einem Sturz warten Wind und Förderband bis zum nächsten Laufen, Springen oder Dash. Die Rüstung halbiert den Schaden. Bei leerer Energie startet er mit voller Energie am Checkpoint oder am Anfang der Welt.
 
-**Fertig sieht so aus.** Ein Kind kommt vom Start über den Schacht und beide Tore bis zu Mega-Krallus, besiegt ihn und probiert die Krallen-Säge an wiederkehrenden Zielscheiben aus. Das geht auch ohne Dash.
+Das äussere Boss-Tor verlangt drei Aufgaben. In der Schleuse schliesst es hinter dem Helden, erst dann fährt das innere Tor hoch. Jedes Tor braucht zwölf Schritte. Die Kollisionsfläche folgt dem Tor. Die Kamera fährt in 54 Schritten zur zweiten Tür und bleibt in der Arena stehen. Links liegen die Energieanzeigen des Helden, rechts die Lebensenergie des Bosses.
 
-**Geräte und Grenzen.** Aktuelle Desktop- und Handy-Browser, Handy bevorzugt quer. Canvas mit 400 × 225 Pixeln, 60 Simulationsschritte pro Sekunde. Eine Sitzung umfasst ein Level. Die Elternoptionen bleiben nach dem Neuladen gespeichert, der Spielfortschritt gilt für die laufende Partie.
+## Kampf und Ausrüstung
 
-**Verboten** sind fremde Spielgrafiken, kopierte Figuren oder Level, externe Laufzeitdienste, automatisches Laufen und Rechenunterbrüche in der Luft oder im Kampf.
+- Der Summ-Kopter steigt auf, zielt und sinkt wieder. Panzer-Brumm kündigt Sprints und Sprünge an.
+- Frost-Pingu ist beim Rutschen geschützt. Er baut Eisblöcke und schiebt den Helden im Schneesturm zurück. Die Krallen-Säge trifft besonders stark.
+- Volt-Affe sprintet, schickt Funken über Boden und Wände, hangelt sich an der Decke entlang und fällt herunter. Seine Schwäche ist der Eis-Schuss.
+- Sturm-Falke greift im Sturzflug an und drückt den Helden mit Böen und Wirbelwind weg. Seine Schwäche ist der Funken-Blitz.
+- Mega-Krallus wirft Säge und Feuer, erzeugt beim Landen Bodenwellen und kehrt das Förderband um. Seine Schwäche ist der Sturm-Tornado.
 
-## Steuerung
+Die passende Waffe verursacht doppelten Schaden, einen Trefferblitz und 22 Schritte Betäubung. Jede Spezialwaffe hat 20 eigene Ladungen. Bei leerem Vorrat wechselt der nächste Schuss zum Blaster. Der Blaster braucht keine Munition. Bis zu drei Blaster-Schüsse können gleichzeitig fliegen. Der volle Schuss durchdringt Gegner. Der Mega-Buster erhöht seinen Schaden von 6 auf 10.
 
-Die Tastenhilfe steht auf dem Titelbild und im Pause-Menü. Sie zeigt Pfeile und WASD, das Leertastensymbol mit Z als Alternative, X für Schuss, «X halten» mit Ladeblitz, Shift mit Stiefel, Tab/I für Inventar und Esc für Pause. Das Schloss beim Stiefel verschwindet nach der Kapsel. Dann erscheint kurz der Stiefel mit «Shift». Buchstaben folgen der Tastenbeschriftung auf QWERTZ und QWERTY.
-
-Bei Fokusverlust pausiert das Spiel. Nach der Rückkehr das Gamepad loslassen, die Sticks zentrieren und zum Weiterspielen neu drücken.
+## Bedienung
 
 | Aktion | Tastatur | Standard-Gamepad | Touch oder Maus |
 | --- | --- | --- | --- |
-| Laufen | A/D, Pfeile links/rechts | Stick, Steuerkreuz | Steuerkreuz |
-| Springen | Leertaste, Z, K, W, Pfeil hoch | A (0) | Pfeil hoch |
-| Schuss, zum Laden halten | X, J, F | X (2) | Kreis |
-| Dash mit Stiefeln | Shift, C, L | B (1), RB (5) | Doppelpfeil |
-| Station benutzen | S, Pfeil runter | Stick oder Steuerkreuz nach unten | Öffnen oder Pfeil runter |
-| Inventar | I, E, Tab, Enter | Start (9), Y (3) | Tasche |
-| Menü wählen | Pfeile, WASD | Stick, Steuerkreuz | Kachel antippen |
+| Bewegen und wählen | Pfeile oder WASD | Linker Stick oder Steuerkreuz | Links gleiten, Kachel antippen |
+| Springen | Leertaste, Z, K, W, ↑ | A / Kreuz (0) | Sprungknopf oder ↑ |
+| Schiessen und laden | X, J, F halten und loslassen | X / Viereck (2) | ◎ halten und loslassen |
+| Dash nach Kapsel | Shift, C, L | B / Kreis (1) oder R2 (7) | Doppelpfeil |
+| Waffe wechseln | Q / R oder 1 bis 5 | L1 (4) / R1 (5) | Wechseltaste oder Inventar |
+| Tor oder Station | ↓ oder S | Stick oder Steuerkreuz nach unten | Öffnen oder ↓ |
+| Inventar | I, E, Tab | Start (9) oder Y (3) | Tasche |
 | Bestätigen | Enter, Leertaste, Z, K | A (0) | Kachel antippen |
-| Antwort direkt | 1 bis 4 | Auswahl und A | Zahl antippen |
-| Zurück | Esc | B (1) | Zurück |
-| Pause | Esc, P | Inventar pausiert ebenfalls | Pausensymbol |
+| Antwort direkt | 1 bis 4, auch Ziffernblock | Auswahl und A | Zahl antippen |
+| Pause und zurück | Esc, auch P für Pause | B im Menü, Inventar pausiert | Pause oder Rückpfeil |
+| Controller-Test schliessen | Esc oder Enter | Start | Schaltfläche unten |
 
-Sprung halten für mehr Höhe. An eine Wand drücken, beim Rutschen erneut springen. Für einen Dash-Sprung während des Dashs abspringen. Für den schnellen Wandsprung beim Absprung Dash halten. Der Blaster lädt nach 0,55 und 1,25 Sekunden. Die zweite Stufe durchschlägt Gegner.
+Die Waffennummern entsprechen der Tabellenreihenfolge ab Blaster, dann Eis, Funken, Sturm und Säge. Im Rechenfenster haben Antworten Vorrang. Die Tastatur nutzt physische Codes und berücksichtigt das auf QWERTZ und QWERTY aufgedruckte Z. Die Stickrichtung wird über 0,4 aktiv und bei 0,3 wieder neutral. Das verhindert doppelte Schritte im Menü. Nach Fokusverlust oder Trennung des gerade benutzten Controllers pausiert das Spiel. Vor der nächsten Eingabe den Controller kurz loslassen.
 
-## Level und Mathe
+## Physik und Bild
 
-1. Brumm-Bot und Turbo-Rolli im unteren Teil. Der Schacht führt per Wandsprung nach oben.
-2. Freiwillige Dash-Kapsel mit drei Aufgaben. Danach folgen Kanonen-Kater und Brumm-Bot.
-3. Zwei Aufgaben öffnen das Checkpoint-Tor und füllen alle Energien auf. Nach einem Sturz oder bei leerer Lebensenergie geht es hier oder am Start weiter. Freischaltungen bleiben erhalten.
-4. Die freiwillige Ladestation füllt Tank und Waffen-Energie nach zwei Aufgaben. Danach folgen drei Gruben und ein Turbo-Rolli.
-5. Drei Aufgaben öffnen die Boss-Tür. In der Arena wechseln sich angekündigter Sprint, Sprung mit Sägenwurf und Verschnaufpause ab. Der Sieg schaltet die Krallen-Säge mit rot-goldenem Anzug und den Übungsmodus frei.
+400 × 225 Pixel, 60 feste Simulationsschritte pro Sekunde. Horizontale Referenzwerte sind mit 400/256 skaliert und gerundet. Laufen erreicht 2,34, Dash 5,47 Pixel pro Schritt für 30 Schritte. Sprungtempo 5 nach oben, Schwerkraft 0,25, Fallgrenze 5,75. Loslassen verkürzt den Sprung. Ein Wandabsprung drückt neun Schritte von der Wand weg. Danach kann der Held sofort zur selben Wand zurücklenken. Beim Rutschen entstehen Funken. Dash beim Wandabsprung oder Abspringen im Dash hält das schnelle Tempo bis zur Landung, Wand oder Gegensteuerung.
 
-Aufgaben starten am Boden durch Interaktion. Im Inventar genügt je eine Aufgabe für Tank oder Waffen-Energie an einem sicheren Ort. Eigene Schüsse auf Kollisionskurs und die ersten 0,75 Sekunden nach jedem Gegnertreffer sperren die Aufgaben. Übungsziele sind ausgenommen. Der volle Tank heilt einmal vollständig. Die Welt ruht in Inventar und Rechenfenster.
+Die Ladefarben wechseln nach 30 und 90 Schritten. Treffer geben Rückstoss und 60 Schritte Blinkschutz. Die Kamera folgt in beiden Achsen. Erschütterungen bei Explosionen verschieben nur die Spielwelt. Der Held nutzt die bestehenden Pixelreihen mit getauschten Rüstungsfarben. Stadt, Parallax-Ebenen, Träger, Sprites und Effekte werden auf separaten Canvas-Flächen vorbereitet und wiederverwendet.
 
-Vier verschiedene Antworten liegen im gewählten Zahlenraum. Bei Plus sind beide Summanden mindestens 1. Bei Minus wird mindestens 1 abgezogen, das Ergebnis darf 0 sein. Fehlversuche blenden farbige Kugeln ein. Bei Minus sind die weggenommenen Kugeln durchgestrichen.
+## Rechnen und Speichern
 
-Das Eltern-Menü ist am Titel und im Inventar erreichbar. Vorgaben sind Plus bis 10 und Ton an. Möglich sind auch bis 20, Plus und Minus sowie Ton aus. Speichername ist `mrx-settings-v1`.
+Aufgaben beginnen nur auf ausdrückliche Eingabe am Boden ausserhalb von Kampf und Schleuse. Die Prüfung berücksichtigt nahende Geschosse, eigene Schüsse auf Kollisionskurs und eine Pause nach Treffern. Im Inventar und beim Rechnen ruht die Welt. Die vier Antworten sind verschieden. Plus nutzt positive Summanden, Minus erlaubt als Ergebnis null. Nach Fehlern helfen farbige Kugeln, bei Minus mit durchgestrichenen Kugeln. Es gibt unbegrenzt Versuche ohne Energieverlust.
 
-## Checks und offene Punkte
+Der Checkpoint verlangt zwei Aufgaben und füllt Leben, Waffen und den vorhandenen Sub-Tank. Kapseln verlangen drei Aufgaben. Die Ladestation der Autobahn verlangt zwei. Im Inventar lädt jeweils eine Aufgabe den Tank oder die Waffen. Der volle Sub-Tank heilt einmal komplett und bleibt bei voller Gesundheit erhalten.
 
-Node-Tests prüfen Physik, Eingaben, Mathe, Kämpfe, Inventar, Oberflächenlogik und vollständige Wege mit und ohne Dash. Playwright prüft beide Zielgrössen gemäss README. Spielgefühl, Ton und Leistung sind am Gerät zu beurteilen.
+Eltern wählen Plus oder Plus und Minus, bis 10 oder 20 und Ton an oder aus. Die Vorgaben sind Plus bis 10 und Ton an. Der Controller-Test zeigt Stick und Tasten. Zurücksetzen braucht eine zweite Bestätigung und behält die Elternoptionen.
 
-Weitere Bosse, Waffen und Levels mit Eis-Block, Feuer-Welle und Titan-Kater bleiben offen.
+`mrx-settings-v1` speichert die Optionen. `mrx-progress-v1` speichert abgeschlossene Welten, Checkpoints, Ausrüstung, Herz-Tanks und Tankfüllung. Waffen ergeben sich aus den Siegen. Nach einem Sieg beginnt eine Wiederholung am Start. Angebrochene Waffenmunition gilt für die Sitzung. Alte oder beschädigte Einträge werden validiert oder verworfen. Ohne lokalen Speicher funktioniert das Spiel für die laufende Sitzung.
+
+## Testschnittstelle
+
+`window.__MRX` bietet `gotoStageSelect()`, `startStage(id)`, `toBoss(id)`, `teleport(x,y)`, `openInventory()`, `closeInventory()`, `openMath(kind)`, `answerWrong()`, `answerCorrect()`, `equip(id)`, `giveDash()`, `unlockAll()`, `defeatBoss()`, `setTouch(bool)` und `state()`. Die Direktwahl umgeht für Tests die Freischaltsperre. Für Screenshots ein separates Browserprofil verwenden.
+
+## Grundlagen und Quellen
+
+Die mitgelieferte Recherche von Pixel vom 27.12.2026 dokumentiert die folgenden Referenzen. Deren Seiten waren beim eigenen Abruf gesperrt oder nicht erreichbar. Verwendet wurden die im Auftrag enthaltenen Mechanikbeschreibungen und Zahlen. Die Strecken und neuen Pixelgrafiken sind eigene Entwürfe.
+
+- [TASVideos, Bewegungsdaten](https://tasvideos.org/GameResources/SNES/MegamanX/Data?revision=2)
+- [StrategyWiki, Highway Stage](https://strategywiki.org/wiki/Mega_Man_X/Highway_Stage)
+- [StrategyWiki, Bossmuster](https://strategywiki.org/wiki/Mega_Man_X/Bosses)
+- [MMKB, Stage Select Screen](https://megaman.fandom.com/wiki/Stage_Select_Screen)
+
+Beim Review dienten die W3C-Beschreibungen zu [Standard-Gamepads](https://www.w3.org/TR/gamepad/) und [Pointer Events](https://www.w3.org/TR/pointerevents3/) sowie [MDN zu KeyboardEvent.code](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code) als Referenzen. Für die Eingabe separat nachgeschlagen wurden [MDN zur Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API) und [MDN zu Multi-Touch mit Pointer Events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events/Multi-touch_interaction).

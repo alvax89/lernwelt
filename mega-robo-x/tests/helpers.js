@@ -1,8 +1,8 @@
-import {game,step,answer} from '../src/game.js'
+import {game,step,answer,startStage} from '../src/game.js'
 import {seeded} from '../src/math.js'
-export function start(){
+export function start(id='ice'){
   const g=game(undefined,seeded(75))
-  step(g,{pressed:{confirm:true}})
+  startStage(g,id)
   return g
 }
 export function solve(g){

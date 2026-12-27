@@ -35,35 +35,31 @@ test('roller turns at both edges and walls',()=>{
     assert.equal(e.dir,1);assert.equal(e.x,20)
   }
 })
-test('boss warning, sprint, windup, leap with one saw, rest, repeat',()=>{
+test('boss warning, sprint, windup, leap with saw, wave, reversal, rest, repeat',()=>{
   const b=boss(),shots=[],phases=[b.phase]
-  for(let t=0;t<500;t++){
+  for(let t=0;t<450;t++){
     bossStep(b,{x:1880,y:162},shots)
     if(b.phase!==phases.at(-1))phases.push(b.phase)
   }
-  assert.deepEqual(phases,['warning','sprint','windup','leap','rest','warning'])
-  assert.deepEqual(shots.map(s=>s.type),['blade'])
+  assert.deepEqual(phases,['warning','sprint','windup','leap','reverse','rest','warning'])
+  assert.deepEqual(shots.map(s=>s.type),['blade','wave','wave','flame'])
 })
 test('boss contact hurts once, knockback and invulnerability follow',()=>{
   const g=start();startBoss(g)
   g.player.x=g.boss.x-6
   step(g)
-  assert.equal(g.player.hp,15);assert.ok(g.player.inv && g.player.vx<0)
-  hurt(g,g.boss);assert.equal(g.player.hp,15)
+  assert.equal(g.player.hp,14);assert.ok(g.player.inv && g.player.vx<0)
+  hurt(g,g.boss);assert.equal(g.player.hp,14)
 })
-test('boss takes real damage, last shot unlocks saw and practice targets respawn',()=>{
-  const g=start();startBoss(g)
+test('boss takes real damage, last shot unlocks saw and returns to selection',()=>{
+  const g=start('fire');startBoss(g)
   g.boss.hp=1
   fire(g)
   for(let k=0;k<75;k++)step(g)
   assert.equal(g.scene,'victory');assert.ok(g.items.saw)
   for(let k=0;k<150;k++)step(g)
-  assert.equal(g.scene,'practice')
-  fire(g)
-  for(let k=0;k<20;k++)step(g)
-  assert.ok(g.enemies[0].sleep>0)
-  for(let k=0;k<100;k++)step(g)
-  assert.ok(g.enemies[0].hp>0)
+  assert.equal(g.scene,'select')
+  assert.ok(g.items.cleared.includes('fire'))
 })
 test('death returns to start or checkpoint with full health and retained upgrades',()=>{
   const g=start()
@@ -73,4 +69,19 @@ test('death returns to start or checkpoint with full health and retained upgrade
   step(g)
   assert.ok(g.player.x>1020 && g.player.x<1100)
   assert.equal(g.player.hp,16);assert.ok(g.items.dash && g.open.boss && !g.boss)
+})
+
+test('invulnerability blocks contacts for the full second between hits',()=>{
+  const g=start(),p=g.player
+  hurt(g,{x:0})
+  assert.equal(p.inv,60)
+  for(let n=1;n<60;n++){
+    step(g)
+    hurt(g,{x:0})
+    assert.equal(p.hp,14)
+    assert.equal(p.inv,60-n)
+  }
+  step(g)
+  hurt(g,{x:0})
+  assert.equal(p.hp,12)
 })

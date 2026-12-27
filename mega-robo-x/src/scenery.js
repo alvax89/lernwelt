@@ -1,4 +1,5 @@
-import {tiles, stations, arenaX, floorY, W, H} from './level.js'
+import {arenaX, floorY, gateHeight, W, H} from './level.js'
+import {machines} from './worlds.js'
 import {nearby} from './game.js'
 import {ink, gold, white, blue, rect, surface, painted, randomSource, pipe, plate} from './pixelart.js'
 import {icon, aqua, coral} from './art.js'
@@ -188,10 +189,13 @@ export function deck(d, x, y, w, h) {
   d.c.drawImage(decks.get(key), x, y)
 }
 
-function gate(d, x, kind, open, t) {
+function gate(d, x, kind, height, t) {
   const {rect:r, panel, c} = d
+  const open=height===0
   const lamp = open ? '#7dc950' : kind === 'boss' ? coral : gold
   if (!open) {
+    c.save()
+    c.translate(0,height-floorY)
     r(x-8, 0, 16, floorY, ink)
     for (let y=0; y<floorY; y+=16) {
       r(x-6,y,12,14,'#353e50')
@@ -203,6 +207,7 @@ function gate(d, x, kind, open, t) {
     }
     hazard(c,x-4)
     panel(x-10,174,20,9,'#353e50')
+    c.restore()
   }
   pipe(c,x-13,91,26,18)
   panel(x-15,106,30,29,'#151928')
@@ -231,21 +236,23 @@ function capsule(d, x, kind, open, t) {
 }
 
 export function levelArt(d,g) {
-  const {cam,frame:t}=g
+  const {cam,frame:t,level:{tiles,stations,shaft,left}}=g
+  const center=Math.round((left+36+shaft)/2) // Schachtmitte
   for (const b of tiles) {
     if (b.y<0 || b.x<0 || b.x>=cam.x+W || b.x+b.w<=cam.x) continue
     deck(d,b.x,b.y,b.w,b.h)
     if (b.x>1200) hazard(d.c,b.x,b.y)
     if (b.x>=456 && b.x<1698) hazard(d.c,b.x+b.w-9,b.y)
   }
-  if (cam.x<456) {
-    d.panel(344,300,36,11,'#25304a')
-    d.rect(353,304,18,3,aqua)
+  machines(d,g)
+  if (cam.x<shaft) {
+    d.panel(left,300,36,11,'#25304a')
+    d.rect(left+9,304,18,3,aqua)
     for (let j=0;j<3;j++) {
       const y=320-j*51
-      d.panel(407,y-11,22,22,'#13182b')
-      for (let n=0;n<6;n++) d.rect(417-n,y-6+n,n*2+2,1,gold)
-      d.rect(416,y,4,6,gold)
+      d.panel(center-11,y-11,22,22,'#13182b')
+      for (let n=0;n<6;n++) d.rect(center-1-n,y-6+n,n*2+2,1,gold)
+      d.rect(center-2,y,4,6,gold)
     }
     for (const x of [121,133]) icon(d,'arrow',x,344,gold)
   }
@@ -253,7 +260,7 @@ export function levelArt(d,g) {
   for (const s of stations) {
     if (s.x<cam.x-35 || s.x>cam.x+W+35) continue
     const x=s.x+8
-    if (s.gate) gate(d,x,s.kind,g.open[s.kind],t)
+    if (s.gate) gate(d,x,s.kind,gateHeight(g,s.kind),t)
     else capsule(d,x,s.kind,g.open[s.kind],t)
     if (near===s) {
       const cx=x-(s.gate?29:0), cy=s.gate?126:113
@@ -261,6 +268,8 @@ export function levelArt(d,g) {
       icon(d,'down',cx,cy+Math.sin(t*.12)*2,gold)
     }
   }
+  if(!g.boss && !g.won && cam.x>1380) gate(d,arenaX-8,'boss',gateHeight(g,'inner'),t)
+  if(g.mini) for(const x of [564,912]) gate(d,x,'boss',floorY,t)
   if (g.boss || g.won) {
     for (const x of [arenaX,arenaX+W-7]) {
       d.rect(x,0,7,floorY,ink)

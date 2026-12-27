@@ -1,3 +1,5 @@
+import {machine} from './portraits.js'
+import {landscape} from './worlds.js'
 import {brush,white,gold,coral,aqua,ink,blade,icon} from './art.js'
 import {plate,rect} from './pixelart.js'
 import {prepareSprites,hero,enemySprite,muzzleOffset} from './sprites.js'
@@ -15,7 +17,10 @@ function robot(d,e,t,strong){
     }
     return
   }
-  enemySprite(d,e,t)
+  if(e.type==='boss'){
+    machine(d,e,t)
+    if(e.stun) d.star(x,e.y-23,aqua)
+  }else enemySprite(d,e,t)
   impact(d.c,e,strong)
   if(e.type==='cat' && e.warn) d.star(x+e.dir*16,y-5,t%10<5?white:coral)
   if(e.type!=='boss') return
@@ -36,7 +41,7 @@ function robot(d,e,t,strong){
 // Die Originalfarben und Lichtkanten mit je einem Segment pro Energiepunkt.
 function paintEnergy(c,x,value,max,weapon=false){
   const colors=weapon?['#a74832','#fa913c','#ffd367']:['#458a3d','#7dc950','#c5f78a']
-  const pitch=weapon?4:5
+  const pitch=Math.floor(80/max)
   plate(c,x,8,14,88,'#b1b5c1','#0b101b')
   for(let i=0;i<max;i++){
     const y=92-(i+1)*pitch,full=value>i
@@ -48,21 +53,15 @@ function paintEnergy(c,x,value,max,weapon=false){
 
 function paintBossHUD(d,boss){
   const c=d.c
-  plate(c,207,7,118,26,'#b0b8c8','#0b0d15')
-  d.text('MEGA-KRALLUS',266,15,7,'#f5d8c9')
-  for(const x of [219,312]){
-    rect(c,x-5,12,11,6,'#3f3548')
-    rect(c,x-3,10,7,10,'#534354')
-    rect(c,x-2,12,5,5,'#ffb750')
-    rect(c,x-2,12,5,2,'#fff1ab')
-  }
-  const fill=16*boss.hp/boss.maxHp
-  for(let i=0;i<16;i++){
-    const x=211+i*7,w=Math.min(6,Math.max(0,Math.round((fill-i)*6)))
-    rect(c,x,21,6,7,'#3f3548')
-    rect(c,x,21,w,7,'#ac4151')
-    rect(c,x,21,w,5,'#e47b9c')
-    rect(c,x,21,w,2,'#ffccac')
+  plate(c,176,7,122,20,'#b0b8c8',ink)
+  d.text(boss.name,237,17,7,white)
+  plate(c,378,39,14,104,'#b0b8c8',ink)
+  const fill=24*boss.hp/boss.maxHp
+  for(let i=0;i<24;i++){
+    const y=136-i*4, lit=i<fill
+    rect(c,381,y,8,3,lit?'#ac4151':'#3f3548')
+    rect(c,382,y,6,2,lit?'#e47b9c':'#514859')
+    rect(c,382,y,6,1,lit?'#ffccac':'#665b68')
   }
 }
 
@@ -70,25 +69,19 @@ function hud(d,g){
   const {panel,text}=d
   const p=g.player
   paintEnergy(d.c,8,p.hp,p.maxHp)
-  if(p.weapon==='saw') paintEnergy(d.c,25,g.items.energy,g.items.maxEnergy,true)
-  panel(6,101,18,20)
-  icon(d,'tank',15,111,g.items.tank?aqua:'#586176')
+  if(p.weapon!=='blaster') paintEnergy(d.c,25,g.items.ammo[p.weapon],g.items.maxEnergy,true)
+  if(g.items.sub) panel(6,101,18,20)
+  if(g.items.sub) icon(d,'tank',15,111,g.items.tank?aqua:'#586176')
   if(g.items.dash){
     panel(6,126,18,20)
     icon(d,'dash',16,135,aqua)
   }
   if(g.connected){
-    const x=g.boss?178:301
+    const x=301
     panel(x,8,22,20)
     icon(d,'pad',x+11,18,aqua)
   }
-  if(g.boss) paintBossHUD(d,g.boss)
-  if(g.won && g.scene==='practice'){
-    for(const dx of [-1,0,1]) for(const dy of [-1,0,1]){
-      if(dx || dy) text('ÜBUNG',200+dx,18+dy,14,'#091832')
-    }
-    text('ÜBUNG',200,18,14,'#c3faff')
-  }
+  if(g.boss || g.mini) paintBossHUD(d,g.boss||g.mini)
 }
 
 export function renderer(canvas){
@@ -100,15 +93,16 @@ export function renderer(canvas){
     prepareEffects()
   }
   return (g,t)=>{
-    if(g.scene!=='title'){
+    if(!['title','select'].includes(g.scene)){
       const p=g.player,f=g.frame,fx=updateExplosions(g)
       const power=Math.max(stage(p.charge),g.shots.at(-1)?.power??0)
-      sky(d,g.cam)
+      if(g.level.id==='intro') sky(d,g.cam)
+      else landscape(d,g)
       c.save()
       c.translate(fx.x-Math.round(g.cam.x),fx.y-Math.round(g.cam.y))
       levelArt(d,g)
       for(const e of g.enemies) robot(d,e,f,power===2)
-      if(g.boss) robot(d,g.boss,f,power===2)
+      if(g.boss || g.mini) robot(d,g.boss||g.mini,f,power===2)
       for(const item of g.drops){
         d.disc(item.x+5,item.y+5,5,ink)
         d.star(item.x+5,item.y+5,aqua)
@@ -122,7 +116,20 @@ export function renderer(canvas){
       heroEffects(d,p,f,muzzleOffset,power)
       for(const b of [...g.shots,...g.hostile]){
         if(b.type==='saw'||b.type==='blade') blade(d,b.x+b.w/2,b.y+b.h/2,f)
-        else projectile(d,b,f)
+        else if(['ice','volt','spark','storm','twister','wave','flame'].includes(b.type)){
+          const x=b.x+b.w/2,y=b.y+b.h/2
+          if(b.type==='storm'||b.type==='twister'){
+            for(let j=0;j<b.h;j+=3){
+              const w=b.w*(1-j/b.h*.7)
+              d.rect(x-w/2+Math.sin(f*.4+j)*3,b.y+j,w,2,j%2?white:'#68d4ac')
+            }
+          }else if(b.type==='ice'){
+            for(let j=-6;j<=6;j++) d.rect(x-7+Math.abs(j),y+j,15-2*Math.abs(j),1,j<0?white:aqua)
+          }else{
+            d.disc(x,y,6,b.type==='spark'||b.type==='volt'?'#ac77dc':coral)
+            d.disc(x,y,4,gold);d.star(x,y,white)
+          }
+        }else projectile(d,b,f)
       }
       for(const z of g.particles){
         if(z.color==='#ffe971') d.rect(z.x,z.y,z.life>8?3:1,2,z.life>13?white:z.color)

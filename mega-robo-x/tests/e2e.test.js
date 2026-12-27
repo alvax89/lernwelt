@@ -1,133 +1,154 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {game,step,nearby,safe} from '../src/game.js'
+import {game,step,nearby,safe,startStage} from '../src/game.js'
 import {Input} from '../src/input.js'
+import {loadProgress,saveProgress} from '../src/inventory.js'
 import {seeded} from '../src/math.js'
-import {start,tap} from './helpers.js'
-import {solids,arenaX} from '../src/level.js'
+import {tap,start} from './helpers.js'
+import {solids,arenaX,stages,overlap} from '../src/level.js'
 import {move} from '../src/physics.js'
 
-// One real controller sample per tick. Number keys answer the quizzes.
-function controller(g){
-  const input=new Input()
-  return ({jump,shoot,dash,inventory,down,left,right,answer}={})=>{
+function route(id,{boots=false,campaign,delay=0,lead=14}={}){
+  const g=campaign || game(undefined,seeded(75))
+  if(!campaign) startStage(g,id)
+  assert.equal(g.level.id,id)
+  assert.equal(g.scene,'play')
+  let dashes=0
+  const pad=new Input(),l=g.level,p=g.player, sides=new Set(), solved=[]
+  let direction=1,hold=0,climbed=false,pan=0,mini=false
+  const play=({jump,shoot,dash,down,left,right,answer}={})=>{
     const buttons=[]
-    for(const [id,pressed] of Object.entries({0:jump,1:dash,2:shoot,9:inventory,13:down,14:left,15:right}))
-      buttons[id]={pressed}
-    input.poll([{buttons}])
+    for(const [n,pressed] of Object.entries({0:jump,1:dash,2:shoot,13:down,14:left,15:right})) buttons[n]={pressed}
+    pad.poll([{mapping:'standard',buttons}])
     if(answer){
       const key={code:'Digit'+answer}
-      input.key(key,true)
-      input.key(key,false)
+      pad.key(key,true);pad.key(key,false)
     }
-    const state=input.read()
-    step(g,state)
-    return state
+    const sample=pad.read()
+    step(g,sample)
+    assert.equal(g.player,p,id+' unexpected respawn')
+    assert.ok(!p.recovering,id+' fell at '+p.x+' frame '+g.frame)
+    if(g.math) assert.ok(p.grounded && !g.boss && !g.mini && !g.transition && !g.combatTime)
+    if(sample.pressed.dash && g.player.dashAir) dashes++
   }
-}
-function climb(g,play){
-  let direction=1,jumps=0,wasJumping=false
-  for(let t=0;t<500;t++){
-    const p=g.player
-    if(p.x>=470 && p.grounded){
-      assert.ok(jumps>=3)
-      assert.equal(p.y,162)
+  for(let t=0;t<delay;t++) play()
+  for(let t=0;t<2700;t++){
+    assert.ok(!solids(g).some(b=>!['car','lift'].includes(b.kind) && overlap(p,b)),id+' inside solid')
+    if(g.boss){
+      assert.deepEqual([...sides].sort(),[-1,1])
+      assert.ok(climbed && g.checkpoint && g.open.boss && pan===54)
+      assert.deepEqual(solved.filter(x=>['checkpoint','boss'].includes(x)),['checkpoint','boss'])
+      if(campaign) assert.ok(solved.includes(l.upgrade),id+' missed '+l.upgrade)
+      else assert.equal(g.items.dash,boots)
+      if(boots) assert.ok(solved.includes('dash') && dashes>=2)
+      if(id==='intro') assert.ok(mini && g.miniDone)
+      assert.equal(g.cam.x,arenaX)
+      for(let n=0;n<25;n++)play({left:true})
+      assert.equal(g.player.x,arenaX)
+      for(let n=0;g.boss && n<2400;n++){
+        assert.equal(p.weapon,'blaster')
+        const dir=Math.sign(g.boss.x-p.x)
+        play({left:p.dir!==dir && dir===-1,right:p.dir!==dir && dir===1,shoot:n%12===0})
+        assert.equal(g.cam.x,arenaX)
+      }
+      assert.ok(g.won && g.items.cleared.includes(id),id+' failed to win')
+      play({jump:true})
+      assert.equal(g.scene,'select')
+      play()
       return
     }
+    if(g.transition){
+      if(g.transition===40) assert.ok(!g.open.boss && !g.open.inner)
+      if(g.transition===25) assert.ok(!g.open.boss && g.open.inner)
+      const x=g.cam.x
+      pan++;play()
+      assert.ok(g.cam.x>=x)
+      continue
+    }
+    const s=nearby(g)
+    if(s && (s.gate || boots || campaign) && !solved.includes(s.kind)){
+      if(!safe(g)){play({shoot:t%10===0});continue}
+      play({down:true})
+      assert.equal(g.math?.kind,s.kind)
+      while(g.math){
+        const q=g.math.question
+        play({answer:q.choices.indexOf(q.result)+1})
+      }
+      solved.push(s.kind)
+      play()
+      continue
+    }
+    const inShaft=p.x>=l.shaft-l.gap && !climbed
+    if(inShaft && p.x>=l.shaft && p.grounded){
+      climbed=true
+      if(campaign && l.heart){
+        // Von der oberen Kante auf das Dach links und zurück über den Schacht.
+        for(let n=0;p.x>l.shaft+2 && n<60;n++) play({left:true})
+        play({left:true})
+        for(let n=0;!g.items.hearts.includes(id) && n<100;n++) play({left:true,jump:n<21})
+        assert.ok(g.items.hearts.includes(id),id+' missed heart')
+        for(let n=0;p.x<l.shaft-l.gap-15 && n<100;n++) play({right:true})
+        for(let n=0;n<44;n++) play({right:true,jump:n<21})
+        assert.ok(p.x>=l.shaft && p.grounded,id+' return from heart')
+        continue
+      }
+    }
     let jump=false
-    if(p.wall && (p.grounded || p.vy>=-2) && p.x>=380){
+    if(inShaft && p.wall && (p.grounded || p.vy>=-2)){
+      if(!p.grounded) sides.add(p.wall)
       direction=p.grounded?1:-p.wall
       jump=true
-      jumps++
     }
-    if(p.y<=158)direction=1
-    const hold=jump || wasJumping && p.vy<-2.5
-    const state=play({right:direction===1,left:direction===-1,jump:hold})
-    assert.equal(!!state.pressed.jump,jump)
-    wasJumping=hold
+    if(p.y<=162) direction=1
+    const gap=l.gaps.find(b=>p.x>=b.x-(boots?66:lead) && p.x<b.x+2)
+    if(p.grounded && gap) jump=true
+    if(p.grounded && l.moving.some(b=>b.kind==='lift' && p.y+p.h===b.y && p.x>b.x+23 && p.x<b.x+b.w)) jump=true
+    if(jump) hold=21
+    if(g.mini) mini=true
+    const wait=g.mini && p.x>640
+    const shoot=(!boots || p.x>560) && t%10===0 && (!inShaft || climbed)
+    play({jump:hold-->0,shoot,right:direction===1&&!wait,left:direction===-1,
+      dash:boots && jump && !!gap})
+    if(inShaft && p.vy>=-2.5) hold=0
   }
-  assert.fail('could not climb the shaft')
+  assert.fail(id+' stalled '+JSON.stringify({p,solved,mini:g.mini,sides:[...sides],climbed}))
 }
-function route(boots,useDash=false){
-  const g=game(undefined,seeded(75)),play=controller(g)
-  play({jump:true})
-  climb(g,play)
-  let solved=[],gapJumps=0,releases=0,hold=0
-  for(let t=0;t<1000;t++){
-    const p=g.player
-    const station=nearby(g)
-    if(station && (boots || station.kind!=='dash') && !solved.includes(station.kind)){
-      // Let the last hit settle before interacting at the gate.
-      for(let wait=0;wait<90 && !safe(g);wait++) play()
-      play({down:true})
-      assert.equal(g.math?.kind,station.kind)
-      if(station.kind==='dash'){
-        const q=g.math.question,hp=p.hp
-        play({answer:1+q.choices.findIndex(n=>n!==q.result)})
-        assert.ok(g.math.help);assert.equal(p.hp,hp)
-      }
-      const total=g.math.total
-      for(let k=0;k<total;k++){
-        const q=g.math.question
-        play({answer:1+q.choices.indexOf(q.result)})
-      }
-      solved.push(station.kind)
-      assert.equal(g.scene,'play')
-    }
-    const jump=p.grounded && [1220,1420,1620].map(v=>v-(useDash?30:0)).some(x=>p.x>=x && p.x<x+(useDash?30:7))
-    if(jump){
-      assert.equal(releases,gapJumps)
-      hold=23
-    }
-    // Finish the optional capsule before attacking the cat.
-    const shoot=p.x>550 && t%14===0
-    const state=play({right:true,jump:hold>0,shoot,dash:useDash && jump})
-    assert.equal(!!state.pressed.jump,jump)
-    if(state.pressed.jump) gapJumps++
-    if(state.released.jump) releases++
-    if(hold) hold--
-    if(jump && useDash) assert.ok(state.pressed.dash && p.dashAir)
-    if(g.boss){
-      assert.equal(gapJumps,3);assert.equal(releases,3)
-      assert.deepEqual(solved,[...(boots?['dash']:[]),'checkpoint','station','boss'])
-      assert.equal(g.items.dash,boots)
-      assert.ok(g.checkpoint && g.open.boss)
-      return {g,play}
+for(const {id} of stages) test(id+' from start via both shaft walls and gates to blaster victory without boots',()=>route(id))
+test('dash jumps from longer run-up to the arena',()=>route('ice',{boots:true}))
+test('one campaign from title to all five victories, hearts and upgrades via input only',()=>{
+  const g=game(undefined,seeded(17)),pad=new Input()
+  const storage={getItem(key){return this[key]},setItem(key,value){this[key]=value}}
+  g.save=()=>saveProgress(storage,g.items)
+  const confirm=()=>{
+    for(const pressed of [true,false]){
+      pad.poll([{mapping:'standard',buttons:[{pressed}]}])
+      step(g,pad.read())
     }
   }
-  assert.fail('route stalled near '+g.player.x+', '+g.player.y+' after '+solved)
-}
-test('wall jump shaft and all three gaps to boss with no dash, no teleport',()=>{
-  const {g,play}=route(false)
-  assert.ok(g.boss && g.player.x>arenaX)
-  for(let n=0;n<25;n++)play({left:true})
-  assert.equal(g.player.x,arenaX)
+  confirm()
+  for(const {id} of stages){
+    assert.equal(g.scene,'select')
+    confirm()
+    route(id,{campaign:g})
+  }
+  assert.ok(g.items.dash && g.items.armor && g.items.buster && g.items.sub)
+  assert.equal(g.items.hearts.length,4)
+  assert.equal(g.player.maxHp,24)
+  assert.ok(g.items.ice && g.items.volt && g.items.storm && g.items.saw)
+  assert.deepEqual(loadProgress(storage),g.items)
 })
-test('start, capsule, retry, checkpoint, recharge, boss, victory, inventory, saw',()=>{
-  const {g,play}=route(true)
-  let ticks=0
-  while(g.boss && ticks<5400){
-    const p=g.player
-    const dir=Math.sign(g.boss.x-p.x),turn=p.dir!==dir,shoot=ticks%45===0
-    play({left:turn && dir===-1,right:turn && dir===1,shoot})
-    ticks++
+test('routes tolerate changing platform and wind phases and different takeoffs',()=>{
+  const full=process.env.MRX_SWEEP==='1'
+  const worlds=full?stages.map(s=>s.id):['storm']
+  const delays=full?Array.from({length:18},(_,i)=>i*13):[0,13,65,117,169,221]
+  for(const id of worlds) for(const delay of delays) for(const lead of [14,28,36]){
+    try{route(id,{delay,lead})}
+    catch(error){throw new Error(id+' delay='+delay+' lead='+lead,{cause:error})}
   }
-  assert.ok(g.won && g.items.saw && g.scene==='victory')
-  assert.ok(ticks>=45*60 && ticks<=90*60)
-  assert.equal(g.player.color,'orange')
-  for(let n=0;n<155;n++)play()
-  assert.equal(g.scene,'practice')
-  play({inventory:true});play({jump:true})
-  assert.equal(g.player.weapon,'blaster')
-  play({inventory:true});play({right:true});play({jump:true})
-  const energy=g.items.energy
-  play({shoot:true})
-  assert.equal(g.shots[0].type,'saw')
-  assert.equal(g.items.energy,energy-1)
 })
 test('both locked doors stop movement and survive cancellation',()=>{
   const g=start()
-  for(const x of [1020,1790]){
+  for(const x of [1020,1740]){
     Object.assign(g.player,{x:x-30,y:162,grounded:true})
     for(let k=0;k<18;k++)move(g.player,{right:true},solids(g))
     assert.equal(g.player.x+g.player.w,x)
@@ -135,8 +156,4 @@ test('both locked doors stop movement and survive cancellation',()=>{
     step(g,{right:true})
     assert.equal(g.player.x+g.player.w,x)
   }
-})
-test('dash jumps clear all gaps from a longer run-up',()=>{
-  const {g}=route(true,true)
-  assert.ok(g.boss && g.items.dash)
 })

@@ -66,7 +66,11 @@ export function icon(d,id,x,y,col=aqua,t=0){
       case 'blaster':
         r(-7,-3,12,8,ink);r(-6,-2,10,6,'#2682da');r(-6,-2,10,2,col)
         r(1,-4,5,10,ink);r(2,-3,3,8,col);r(5,0,3,2,gold);break
-      case 'tank':case 'station':
+      case 'armor':
+        for(let j=0;j<12;j++) r(-6+Math.max(0,j-6),j-6,13-2*Math.max(0,j-6),1,col)
+        r(-1,-5,2,9,white);break
+      case 'buster': icon(d,'blaster',0,0,col);star(7,-4,gold);break
+      case 'sub':case 'tank':case 'station':
         r(-4,-7,8,14,ink);r(-6,-5,12,11,ink);r(-3,-6,6,1,white)
         r(-4,-4,8,9,col);r(-3,-1,6,2,ink);r(-1,-3,2,6,ink);break
       case 'energy':

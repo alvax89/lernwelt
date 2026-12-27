@@ -37,7 +37,7 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
   }
   els.world.getContext=()=>ctx
   const addEventListener=(id,fn)=>{events[id]=fn}
-  const window={addEventListener,matchMedia:()=>({matches:true}),get localStorage(){throw Error()}}
+  const window={PointerEvent:class{},addEventListener,matchMedia:()=>({matches:true}),get localStorage(){throw Error()}}
   const document={getElementById:id=>els[id],createElement:()=>element(),addEventListener}
   for(const [key,value] of Object.entries({window,document,requestAnimationFrame:fn=>frames.push(fn)})){
     globalThis[key]=value; t.after(()=>{delete globalThis[key]})
@@ -61,7 +61,9 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
   tick();assert.equal(m.state().scene,'title')
   checkHelp()
   els.overlay.children[1].onclick();tick();assert.equal(g.scene,'parents')
-  els.overlay.children[3].onclick()
+  els.overlay.children[5].onclick()
+  els.overlay.children[0].onclick()
+  tick();assert.equal(g.scene,'select')
   els.overlay.children[0].onclick()
   const before=g.frame
   tick(51);assert.equal(g.frame-before,3)
@@ -96,7 +98,24 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
     pad.buttons[id].pressed=true
     tick();assert.equal(g.scene,'play')
     pads.length=0
+    if(id===0) events.gamepaddisconnected()
     tick()
+    assert.equal(g.scene,'pause')
+    assert.ok(!g.connected)
+    pads[0]=pad
+    events.gamepadconnected()
+    tick()
+    assert.ok(g.connected && g.scene==='pause')
+    pad.buttons[id].pressed=false
+    tick()
+    pad.buttons[id].pressed=true
+    tick()
+    assert.equal(g.scene,'play')
+    pad.buttons[id].pressed=false
+    tick()
+    pads.length=0
+    tick()
+    assert.equal(g.scene,'play')
   }
   m.teleport(45,348)
   m.setTouch(false);assert.ok(els.touch.hidden)
@@ -107,7 +126,7 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
   assert.ok(g.player.vx>0 && g.player.vy<0)
   buttons[0].onpointercancel({pointerId:5})
   buttons[1].onpointerup({pointerId:8})
-  m.teleport(530,162);tick();els.overlay.children[2].onclick();tick()
+  m.startStage('ice');m.teleport(530,162);tick();els.overlay.children[2].onclick();tick()
   assert.ok(m.state().mathOpen)
   m.answerWrong();tick();assert.ok(g.math.help)
   for(let k=0;k<3;k++)m.answerCorrect()
@@ -121,12 +140,10 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
   checkHelp()
   assert.ok(texts.some(t=>t.s==='Dash') && !texts.some(t=>t.s==='Dash ab Kapsel'))
   els.overlay.children[0].onclick()
-  m.startBoss();tick();assert.ok(m.state().bossHp)
+  m.toBoss('fire');tick();assert.ok(m.state().bossHp)
   m.defeatBoss();tick();assert.equal(g.scene,'victory')
-  els.overlay.children[0].onclick();tick();assert.equal(g.scene,'practice')
-  const practice=texts.filter(t=>t.s==='ÜBUNG')
-  assert.equal(practice.at(-1).color,'#c3faff')
-  assert.equal(practice.filter(t=>t.color==='#091832').length,8)
+  els.overlay.children[0].onclick();tick();assert.equal(g.scene,'select')
+  m.startStage('ice')
   assert.ok(m.equip('saw'));m.openInventory();tick();m.closeInventory()
   assert.ok(m.openMath('energy'));m.answerCorrect();tick()
   assert.equal(m.state().player.color,'orange')
@@ -134,9 +151,9 @@ test('app boot, frame accumulator, menu clicks, touch, keyboard, debug and rende
 test('all overlay hit areas fit the 400 by 225 canvas and scale within both viewports',()=>{
   const g=game()
   openMath(g,'dash')
-  for(const scene of ['play','inventory','pause','victory','title','parents','math']){
+  for(const scene of ['play','inventory','pause','victory','title','parents','math','reset','controller','select']){
     screen(g,scene)
-    for(const {x,y,w,h} of controls(g)) for(const [vw,vh] of [[1280,720],[844,390]]){
+    for(const {x,y,w,h} of controls(g)) for(const [vw,vh] of [[1280,720],[844,390],[1024,768],[768,1024]]){
       const scale=Math.min(vw/400,vh/225)
       assert.ok(x>=0 && y>=0 && (x+w)*scale<=vw && (y+h)*scale<=vh)
     }
@@ -157,4 +174,56 @@ test('audio unlock, synthesized sequence and muting',t=>{
   a.play('jump');assert.equal(sounds.length,0)
   a.unlock();a.play('jump');assert.equal(sounds.length,2)
   s.sound=false;a.play('win');assert.equal(sounds.length,2)
+})
+
+test('real sprite, effect and scenery baking, all stage draws and cached layers',async t=>{
+  const {renderer}=await import('../src/render.js')
+  const {startStage,startBoss,step,selectStage}=await import('../src/game.js')
+  const {stages}=await import('../src/level.js')
+  const {equip}=await import('../src/inventory.js')
+  let created=0,images=0
+  function canvas(){
+    const ctx={depth:0,save(){this.depth++},restore(){assert.ok(--this.depth>=0)},
+      beginPath(){},rect(){},clip(){},translate(){},scale(){},rotate(){},
+      fillRect(...args){if(!args.every(Number.isFinite)) assert.fail('invalid rectangle')},
+      drawImage(image,...args){
+        images++
+        if(!image?.width || !image?.height || !args.every(Number.isFinite)) assert.fail('invalid sprite')
+      }}
+    created++
+    return ctx.canvas={width:400,height:225,getContext(){return ctx}}
+  }
+  globalThis.document={createElement:canvas}
+  t.after(()=>{delete globalThis.document})
+  const screenCanvas=canvas(),draw=renderer(screenCanvas),g=game()
+  draw(g,0)
+  selectStage(g);draw(g,10)
+  for(const {id,shaft,weapon} of stages){
+    startStage(g,id)
+    for(const [x,y] of [[0,172],[shaft-155,65],[800,0],[1230,0],[1500,0]]){
+      g.cam={x,y}
+      draw(g,10)
+      const count=created
+      draw(g,11)
+      assert.equal(created,count)
+    }
+    startBoss(g)
+    if(weapon){
+      g.items[weapon]=true;equip(g,weapon)
+      step(g,{pressed:{shoot:true}})
+      draw(g,12)
+      equip(g,'blaster')
+      draw(g,13)
+    }
+    for(let t=0;t<470;t++){
+      step(g,{shoot:t%105<95,pressed:{shoot:t%105===0}})
+      if(t%9===0) draw(g,t)
+    }
+    for(const name of ['inventory','reset','parents','controller','pause']){
+      screen(g,name);draw(g,24)
+    }
+  }
+  assert.equal(screenCanvas.getContext().depth,0)
+  assert.equal(screenCanvas.getContext().imageSmoothingEnabled,false)
+  assert.ok(images>1200)
 })

@@ -1,135 +1,177 @@
-"""Optionaler Abnahmetest mit Python-Playwright und lokalem HTTP-Server."""
+"""Lokaler Browsercheck für Mega-Robo X. Alle Bilder landen direkt unter --out."""
 import argparse
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
-def check(browser, url, width, height, touch, output):
-    output.mkdir(parents=True, exist_ok=True)
-    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch)
+VIEWS = [
+    (1280, 720, None),
+    (1024, 768, "06-ipad-touch"),
+    (768, 1024, "07-ipad-hoch"),
+    (844, 390, "08-handy-touch"),
+]
+
+
+def check(browser, url, width, height, name, output):
+    touch = bool(name)
+    page = browser.new_page(viewport={"width": width, "height": height},
+                            has_touch=touch, device_scale_factor=1)
     errors = []
-    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("requestfailed", lambda request: errors.append(request.url))
-    page.clock.install()
-    page.goto(url)
-    page.wait_for_function("!!window.__MRX")
-    assert page.evaluate("""() => {
-      const r = document.querySelector('canvas').getBoundingClientRect()
-      const root = document.documentElement
-      return !document.querySelector('canvas').getContext('2d').imageSmoothingEnabled &&
-        root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight &&
-        r.left >= -0.1 && r.right <= innerWidth + 0.1 &&
-        r.top >= -0.1 && r.bottom <= innerHeight + 0.1 &&
-        Math.abs(r.width / r.height - 16 / 9) < 0.001
-    }""")
-    def capture(name):
-        # Nach einem API-Aufruf erst das nächste fertig gezeichnete Bild aufnehmen.
-        page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
-        page.screenshot(path=output / f"{name}.png")
+    page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
+
+    def ready():
+        page.wait_for_function("!!window.__MRX")
 
     def press(label):
-        button = page.get_by_role("button", name=label, exact=True)
-        button.tap() if touch else button.click()
+        target = page.get_by_role("button", name=label, exact=True)
+        target.tap() if touch else target.click()
 
-    press("Eltern")
-    press("Zahlenraum")
-    press("Rechenart")
-    press("Sound")
-    press("Zurück")
-    page.reload()
-    page.wait_for_function("!!window.__MRX")
-    assert page.evaluate("window.__MRX.game.settings") == {"limit":20, "mixed":True, "sound":False}
-    press("Start")
-    page.wait_for_function("__MRX.state().scene === 'play'")
-    capture("01-level-gameplay")
-    if touch:
-        assert page.locator("#touch").is_visible()
-        page.locator('[data-action="jump"]').tap()
-    else:
-        page.keyboard.press("Space")
-    page.wait_for_function("__MRX.game.player.vy < 0")
-    page.wait_for_function("__MRX.game.player.grounded")
-    # Testuhr kurz anhalten, damit auch auf langsamen Rechnern der Schuss im Bild bleibt.
-    now = datetime.fromtimestamp(page.evaluate("Date.now()") / 1000, timezone.utc)
-    page.clock.pause_at(now + timedelta(seconds=1))
-    page.keyboard.press("x")
-    page.clock.run_for(150)
-    assert page.evaluate("__MRX.game.shots.some(b => b.type === 'blast')")
-    page.screenshot(path=output / "02-kampf-explosion.png")
-    page.clock.resume()
-    page.evaluate("__MRX.teleport(530,162)")
-    page.wait_for_function("!__MRX.game.shots.length && !__MRX.game.combatTime")
-    # Durch den gleichen Startwert sind die Zählkugeln in beiden Formaten vergleichbar.
-    page.evaluate("""async () => {
-      const {seeded} = await import('./src/math.js')
-      __MRX.game.rng = seeded(699)
-    }""")
-    press("Öffnen")
-    page.evaluate("__MRX.answerWrong()")
-    assert page.evaluate("__MRX.game.math.help")
-    capture("03-mathe-overlay")
-    for _ in range(3):
-        answer = page.evaluate("__MRX.game.math.question.result")
-        press(str(answer))
-    assert page.evaluate("__MRX.state().unlocked.dash")
-    press("Inventar")
-    press("Zurück")
-    page.evaluate("__MRX.startBoss()")
-    page.wait_for_function("__MRX.state().bossHp > 0")
-    capture("05-bosskampf")
-    page.evaluate("__MRX.defeatBoss()")
-    press("Ausprobieren")
-    assert page.evaluate("__MRX.state().player.weapon") == "saw"
-    page.evaluate("__MRX.teleport(1990,162)")
-    page.keyboard.press("x")
-    page.wait_for_function("__MRX.state().energy < 20")
-    page.wait_for_function("!__MRX.game.player.cool")
-    capture("06-krallen-saege-farbwechsel")
-    assert page.evaluate("__MRX.state().unlocked") == {"saw": True, "dash": True}
-    press("Inventar")
-    page.keyboard.press("ArrowRight")
-    page.wait_for_function("__MRX.game.selected === 1")
-    capture("04-inventar")
-    for label in ("Blaster", "Krallen-Säge", "Tank nutzen", "Tank laden",
-                  "Waffe laden", "Dash-Stiefel", "Eltern", "Zurück"):
-        assert page.get_by_role("button", name=label, exact=True).is_visible()
-    press("Blaster")
-    assert page.evaluate("__MRX.state().player.weapon") == "blaster"
-    page.evaluate("__MRX.openInventory()")
-    press("Krallen-Säge")
-    assert page.evaluate("__MRX.state().player.weapon") == "saw"
-    assert not errors, errors
-    print(f"{width} x {height} OK, 0 Konsolenfehler. Vorschauen in {output}")
-    page.close()
+    def frame():
+        page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+        assert not errors, errors
+        assert page.evaluate("""() => {
+          const root = document.documentElement, canvas = document.querySelector('canvas')
+          const r = canvas.getBoundingClientRect()
+          const inside = b => b.left >= -.1 && b.right <= innerWidth + .1 &&
+            b.top >= -.1 && b.bottom <= innerHeight + .1
+          const buttons = [...document.querySelectorAll('button')].filter(b => b.offsetWidth)
+          const controls = [...document.querySelectorAll('#touch button')].filter(b => b.offsetWidth)
+          return !canvas.getContext('2d').imageSmoothingEnabled &&
+            root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight &&
+            inside(r) && Math.abs(r.width/r.height - 16/9) < .002 &&
+            buttons.every(b => inside(b.getBoundingClientRect())) &&
+            controls.every(b => getComputedStyle(b).touchAction === 'none' && b.offsetWidth >= 42) &&
+            (innerWidth / innerHeight > 1.4 || controls.every(b => b.getBoundingClientRect().top >= r.bottom))
+        }"""), (width, height, page.evaluate("__MRX.state()"))
 
-def reference(browser, source, output):
-    page = browser.new_page(viewport={"width": 1280, "height": 720})
-    page.goto(source.resolve().as_uri())
-    page.evaluate("PlasmaRobo.start(1, false)")
-    page.wait_for_function("PlasmaRobo.state().bereit")
-    page.evaluate("PlasmaRobo.antworte(PlasmaRobo.state().richtige)")
-    page.wait_for_function("PlasmaRobo.state().bereit && PlasmaRobo.state().gegnerArt === 'rad'")
-    page.locator("#szene").screenshot(path=output / "referenz.png")
-    page.close()
+    def capture(stem):
+        frame()
+        page.screenshot(path=output / f"{stem}.png")
+
+    def multitouch():
+        # Drei unabhängige Finger über Chromes Eingabeschicht, mit echtem Hit-Test.
+        session = page.context.new_cdp_session(page)
+        def point(action, finger):
+            box = page.locator(f'[data-action="{action}"]').bounding_box()
+            return dict(id=finger, x=box["x"] + box["width"]/2, y=box["y"] + box["height"]/2)
+
+        def send(event, points):
+            session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+
+        page.evaluate("""() => {
+            const g = __MRX.game, original = g.fx
+            window.shotsFired = 0
+            g.fx = name => { if (name === 'shoot') window.shotsFired++; original(name) }
+        }""")
+        fingers = [point("left", 1), point("jump", 2), point("shoot", 3)]
+        right = point("right", 1)
+        try:
+            send("touchStart", fingers)
+            page.wait_for_function("!__MRX.game.player.grounded && __MRX.game.player.charge > 0")
+            send("touchMove", [right, *fingers[1:]])
+            page.wait_for_function("__MRX.game.player.vx > 0 && __MRX.game.player.charge >= 5")
+            assert page.evaluate("window.shotsFired === 1")
+            assert page.locator('#touch [data-action="right"].held').count() == 1
+            send("touchEnd", [])
+            page.wait_for_function("__MRX.game.player.grounded && !__MRX.game.player.charge")
+            assert page.locator("#touch .held").count() == 0
+            assert page.evaluate("scrollX === 0 && scrollY === 0 && visualViewport.scale === 1")
+        finally:
+            session.detach()
+
+    try:
+        page.goto(url)
+        ready()
+        frame()
+        press("Eltern")
+        for label in ("Zahlenraum", "Rechenart", "Sound", "Controller-Test", "Zurück", "Zurück"):
+            press(label)
+        page.reload()
+        ready()
+        assert page.evaluate("__MRX.game.settings") == {"limit": 20, "mixed": True, "sound": False}
+        press("Start")
+        page.mouse.move(0, 0)
+        page.wait_for_function("__MRX.state().scene === 'select'")
+        if not touch:
+            capture("01-stage-select")
+        press("Intro-Autobahn")
+        page.wait_for_function("__MRX.state().scene === 'play'")
+        assert page.locator("#touch").is_visible() == touch
+        if touch:
+            capture(name)
+            assert page.locator("#touch button:visible").count() == 9
+            multitouch()
+        else:
+            capture("02-intro-highway")
+            page.keyboard.press("Space")
+            page.wait_for_function("!__MRX.game.player.grounded")
+            page.wait_for_function("__MRX.game.player.grounded")
+        page.evaluate("__MRX.startStage('ice'); __MRX.teleport(530,162)")
+        press("Öffnen")
+        page.evaluate("__MRX.answerWrong()")
+        assert page.evaluate("__MRX.game.math.help")
+        frame()
+        for _ in range(3):
+            press(str(page.evaluate("__MRX.game.math.question.result")))
+        assert page.evaluate("__MRX.game.items.dash")
+        if not touch:
+            page.evaluate("""() => {
+              __MRX.game.noticeTime = 0
+              __MRX.teleport(442,248)
+              Object.assign(__MRX.game.player,{vy:1,wall:1,slide:true})
+            }""")
+            page.keyboard.down("ArrowRight")
+            page.wait_for_function("__MRX.game.player.slide")
+            capture("03-eis-wandsprung")
+            page.keyboard.up("ArrowRight")
+        page.mouse.move(0, 0)
+        page.evaluate("__MRX.unlockAll(); __MRX.openInventory()")
+        frame()
+        for label in ("Blaster", "Eis-Schuss", "Funken-Blitz", "Sturm-Tornado", "Krallen-Säge",
+                      "Tank nutzen", "Tank laden", "Waffe laden", "Dash-Stiefel", "Schutz-Rüstung",
+                      "Mega-Buster", "Eltern", "Weltauswahl", "Zurück"):
+            assert page.get_by_role("button", name=label, exact=True).is_visible()
+        if not touch:
+            page.keyboard.press("ArrowDown")
+            page.wait_for_function("__MRX.game.selected === 2")
+            capture("04-inventar-erweitert")
+        press("Krallen-Säge")
+        assert page.evaluate("__MRX.state().player.weapon") == "saw"
+        for stage in ("intro", "ice", "volt", "storm", "fire"):
+            page.evaluate("id => __MRX.toBoss(id)", stage)
+            frame()
+            assert page.evaluate("__MRX.state().bossHp > 0")
+        if not touch:
+            page.keyboard.down("x")
+            page.wait_for_function("__MRX.game.player.charge >= 30")
+            capture("05-bosskampf")
+            page.keyboard.up("x")
+        page.evaluate("__MRX.defeatBoss()")
+        press("Weltauswahl")
+        frame()
+        assert page.evaluate("__MRX.state().scene") == "select"
+        assert not errors, errors
+        print(f"{width} x {height} OK, 0 Konsolenfehler, 0 Seitenfehler, kein Überlauf")
+    finally:
+        page.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("url")
-    parser.add_argument("--chrome", action="store_true", help="Installiertes Chrome verwenden")
-    parser.add_argument("--output", type=Path, default=Path("/workspace/mega-robo-x-preview"))
-    parser.add_argument("--reference", type=Path, help="Lokale Plasma-Robo-HTML-Datei")
+    parser.add_argument("url", nargs="?", default="http://127.0.0.1:8000/")
+    parser.add_argument("--chrome", nargs="?", const="/usr/bin/google-chrome", default="/usr/bin/google-chrome")
+    parser.add_argument("--out", "--output", type=Path, default=Path("vorschau"))
     args = parser.parse_args()
     if urlparse(args.url).hostname not in {"localhost", "127.0.0.1", "::1"}:
         parser.error("Nur lokale Testadressen sind erlaubt.")
+    args.out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome" if args.chrome else None)
+        browser = pw.chromium.launch(executable_path=args.chrome)
         try:
-            check(browser, args.url, 1280, 720, False, args.output)
-            check(browser, args.url, 844, 390, True, args.output / "handy")
-            if args.reference:
-                reference(browser, args.reference, args.output)
+            for view in VIEWS:
+                check(browser, args.url, *view, args.out)
         finally:
             browser.close()

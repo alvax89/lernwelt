@@ -48,9 +48,9 @@ test('wall slide reduces falling speed only when pressing into wall',()=>{
   const p=air(106)
   p.vy=5
   move(p,{right:true},blocks)
-  assert.ok(p.slide && p.vy<=1.1)
+  assert.ok(p.slide && p.vy<=1.65)
   move(p,{},blocks)
-  assert.ok(!p.slide && p.vy>1.1)
+  assert.ok(!p.slide && p.vy>1.65)
 })
 test('wall jump kicks away and locks the direction briefly',()=>{
   const p=air(106)
@@ -79,4 +79,15 @@ test('wall dash jump combines both buttons and needs boots',()=>{
     assert.equal(p.vx<=-4.5,boots)
     assert.ok(p.vy<0)
   }
+})
+
+test('at 60 Hz a held jump peaks at 47.5 pixels and falling caps at 5.75',()=>{
+  const p=player(10,78)
+  move(p,jump,ground)
+  assert.equal(p.vy,-4.75)
+  for(let n=1;n<20;n++) move(p,{jump:true},ground)
+  assert.equal(p.vy,0)
+  assert.equal(p.y,78-47.5)
+  for(let n=0;n<50;n++) move(p,{},[])
+  assert.equal(p.vy,5.75)
 })

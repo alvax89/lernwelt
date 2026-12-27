@@ -1,3 +1,5 @@
+import {heart} from './worlds.js'
+import {available,weapons} from './inventory.js'
 import {ink,white,gold,aqua,coral,icon} from './art.js'
 import {hero} from './sprites.js'
 import {plate,pipe} from './pixelart.js'
@@ -10,6 +12,12 @@ const colors={
   l:'#c5f78a', v:'#7dc950', f:'#458a3d'
 }
 const icons={
+  ice:['.......#.......','...#..#h#..#...','..#w##whh##h#..','..#hwwwhhchh#..','...#hwwhhch#...','.###hwwhhch###.','#hwwwwhhcccccb#','.###hhccbbn###.','...#hccbbbn#...','..#hccbbnbbn#..','..#c##bbn##b#..','...#..#b#..#...','.......#.......'],
+  volt:['......#####..','.....#yggg#..','....#yggg#...','...#yggg#....','..#yggg#####.','.#ygggggggo#.','#ygggggggo#..','.#####ggo#...','....#ggo#....','...#ggo#.....','..#go#.......','.#o#.........','.#...........'],
+  storm:['...##########..','.##wwssssssmm#.','#ws###########.','#s##...##lvv#..','.##..##llvv#...','...##llvvv#....','..#wsvvvf##....','.#ws#####......','.#s##...##.....','..#..##vf#.....','...##lvf#......','...#vf##.......','....##.........'],
+  armor:['..####...####..','.#wsss###sssm#.','#wshhcccccchsm#','#sm#ccbbbcc#mm#','###bcgggggcb###','..#bbbgogbbb#..','..#nnnngnnnn#..','..#bbnnunnbb#..','...#bbnunbb#...','...#nnbbbnn#...','....##nnn##....','......###......'],
+  map:['###..###..###','#h#..#g#..#h#','###..###..###','......#......','....#####....','....#wcg#....','....#####....','......#......','###..###..###','#g#..#c#..#g#','###..###..###'],
+
   blaster:[
     '.........####...',
     '....#####hccb#..',
@@ -137,8 +145,8 @@ function ammo(d,x,y,ratio,saw){
 
 function preview(d,g,t){
   const {c,rect:r,panel}=d
-  const weapon=g.selected===0?'blaster':g.selected===1 && g.items.saw?'saw':g.player.weapon
-  const light=weapon==='saw'?coral:aqua
+  const weapon=available(g.items,weapons[g.selected])?weapons[g.selected]:g.player.weapon
+  const light={saw:coral,storm:'#82d8a4',volt:gold,ice:white}[weapon]||aqua
   panel(227,36,155,169,'#10182b','#737d8e')
   for(let x=236;x<380;x+=12) r(x,41,1,157,'#1b2940')
   for(let y=45;y<201;y+=12) r(232,y,145,1,'#1b2940')
@@ -168,33 +176,35 @@ export function inventoryMenu(d,g,boxes,t){
   }
   if(!g.noticeTime) d.text('Inventar',200,23,14,aqua)
   preview(d,g,t)
+  for(let k=0;k<4;k++) heart(d,310+k*16,45,2,k<g.items.hearts.length)
   boxes.forEach(({x,y,w,h},i)=>{
-    const active=g.selected===i,locked=i===1&&!g.items.saw || i===5&&!g.items.dash
-    const dash=i===5&&g.items.dash
+    const active=g.selected===i, weapon=weapons[i]
+    const upgrade=['dash','armor','buster'][i-8]
+    const locked=weapon?!available(g.items,weapon):upgrade?!g.items[upgrade]:(i===5||i===6)&&!g.items.sub
     const cx=x+w/2,cy=y+h/2
-    panel(x,y,w,h,active?'#354769':dash?'#183753':'#1c2943',
-      active?gold:dash?'#3cbcfc':'#586176')
+    panel(x,y,w,h,active?'#354769':upgrade&&!locked?'#183753':'#1c2943',
+      active?gold:upgrade&&!locked?'#3cbcfc':'#586176')
     r(x+3,y+2,w-6,2,active?'#536e91':'#344563')
     r(x+3,y+h-4,w-6,2,'#10182b')
     if(locked) c.globalAlpha=.36
-    if(i<2){
-      stamp(d,i?'saw':'blaster',x+21,cy)
-      ammo(d,x+41,cy-8,i?(locked?0:g.items.energy/g.items.maxEnergy):1,i===1)
-      if((g.player.weapon==='saw'?1:0)===i) d.star(x+86,cy-12,gold)
-    }else if(i===2){
-      stamp(d,'tank',cx,cy,2,!g.items.tank)
-    }else if(i===3||i===4){
-      stamp(d,i===3?'tank':'saw',cx-22,cy,1)
-      stamp(d,'plus',cx,cy)
-      r(cx+15,cy-2,13,4,white)
-      r(cx+20,cy-7,4,14,white)
+    if(weapon){
+      stamp(d,weapon,x+17,cy,1)
+      ammo(d,x+27,cy-8,i?(locked?0:g.items.ammo[weapon]/g.items.maxEnergy):1,i===4)
+      if(g.player.weapon===weapon) d.star(x+85,cy,gold)
     }else if(i===5){
-      stamp(d,'dash',cx+3,cy)
-      for(let j=0;j<3;j++) r(cx-23+j*3,cy-6+j*5,12-j*2,2,j===1?white:aqua)
-      if(dash) d.star(cx+23,cy-7,gold)
-    }else stamp(d,i===6?'gear':'back',cx,cy)
+      stamp(d,'tank',x+17,cy,1,!g.items.tank)
+      ammo(d,x+27,cy-8,Number(g.items.tank),false)
+    }else if(i===6||i===7){
+      stamp(d,i===6?'tank':'blaster',cx-19,cy,1)
+      stamp(d,'plus',cx,cy,1)
+      r(cx+12,cy-1,11,3,white);r(cx+16,cy-5,3,11,white)
+    }else if(upgrade){
+      if(i===10){stamp(d,'blaster',cx-4,cy,1);stamp(d,'plus',cx+9,cy,1)}
+      else stamp(d,upgrade,cx,cy,1)
+      if(!locked) d.star(cx+23,cy,gold)
+    }else stamp(d,['gear','map','back'][i-11],cx,cy,1)
     c.globalAlpha=1
-    if(locked) icon(d,'lock',x+w-14,cy,gold)
-    if(active) for(const dx of [0,w-4]) r(x+dx,y+9,4,h-18,gold)
+    if(locked) icon(d,'lock',x+w-12,cy,gold)
+    if(active) for(const dx of [0,w-4]) r(x+dx,y+6,4,h-12,gold)
   })
 }

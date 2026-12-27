@@ -1,20 +1,22 @@
 import {W,H} from './level.js'
 import {controls} from './menu.js'
-import {choose,back,screen,nearby,openMath} from './game.js'
+import {choose,back,screen,useStation} from './game.js'
 
 export function setup(g,input,unlock){
   const byId=id=>document.getElementById(id)
-  const overlay=byId('overlay'),toggle=byId('toggle'),touch=byId('touch')
+  const overlay=byId('overlay'),touch=byId('touch')
   const buttons=Array.from(touch.querySelectorAll('button'))
+  const cancelTouches=bindTouch(buttons,input,document,!!window.PointerEvent)
   let signature='',enabled=false
-  const playing=()=>g.scene==='play'||g.scene==='practice'
+  const playing=()=>g.scene==='play'
   function releaseTouch(){
+    cancelTouches()
     for(const id of input.pointers.keys()) input.pointer(id,null)
     for(const b of buttons) b.classList.remove('held')
   }
   function setTouch(value){
     enabled=!!value
-    toggle.setAttribute('aria-pressed',String(enabled))
+    document.documentElement?.classList.toggle('touch-device',enabled)
     touch.hidden=!enabled || !playing()
     if(!enabled) releaseTouch()
   }
@@ -33,10 +35,8 @@ export function setup(g,input,unlock){
         }
         b.onclick=()=>{
           unlock()
-          if(action==='use'){
-            const station=nearby(g)
-            if(station) openMath(g,station.kind)
-          }else if(action==='back') back(g)
+          if(action==='use') useStation(g)
+          else if(action==='back') back(g)
           else if(action) screen(g,action)
           else choose(g,k)
           update()
@@ -48,20 +48,7 @@ export function setup(g,input,unlock){
     touch.hidden=!enabled||!playing()
     for(const b of buttons) if(b.dataset.action==='dash') b.disabled=!g.items.dash
   }
-  for(const b of buttons){
-    const action=b.dataset.action
-    b.onpointerdown=e=>{
-      e.preventDefault()
-      b.setPointerCapture(e.pointerId)
-      b.classList.add('held')
-      input.pointer(e.pointerId,action==='up'?'jump':action)
-    }
-    b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
-      input.pointer(e.pointerId,null)
-      b.classList.remove('held')
-    }
-  }
-  window.addEventListener('pointerdown',unlock,{capture:true})
+  window.addEventListener(window.PointerEvent?'pointerdown':'touchstart',unlock,{capture:true})
   let blurred=false
   const active=()=>!blurred && !document.hidden
   window.addEventListener('keydown',e=>{if(active()){unlock();input.key(e,true)}})
@@ -75,8 +62,57 @@ export function setup(g,input,unlock){
   window.addEventListener('focus',()=>{blurred=false})
   document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend()})
   window.addEventListener('contextmenu',e=>e.preventDefault())
-  toggle.onclick=()=>setTouch(!enabled)
-  setTouch(window.matchMedia('(pointer: coarse)').matches||'ontouchstart' in window)
+  setTouch(window.matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0)
   update()
   return {update,setTouch,active}
+}
+
+// Nur ein Ereignismodell pro Gerät. Auch nach einem Richtungswechsel bleibt
+// der ursprüngliche Finger für das Loslassen zuständig.
+export function bindTouch(buttons,input,doc,pointerEvents){
+  const directions=['left','right','up','down']
+  const fingers=new Set()
+  const action=b=>b.dataset.action==='up'?'jump':b.dataset.action
+  function set(id,key){
+    input.pointer(id,key)
+    const held=new Set(input.pointers.values())
+    for(const b of buttons) b.classList[held.has(action(b))?'add':'remove']('held')
+  }
+  for(const b of buttons){
+    const pad=directions.includes(b.dataset.action)
+    function slide(id,x,y){
+      if(!pad || !fingers.has(id)) return
+      const target=doc.elementFromPoint(x,y)
+      const dir=target?.dataset?.action
+      set(id,directions.includes(dir)?action(target):null)
+    }
+    if(pointerEvents){
+      b.onpointerdown=e=>{
+        e.preventDefault()
+        b.setPointerCapture(e.pointerId)
+        fingers.add(e.pointerId)
+        set(e.pointerId,action(b))
+      }
+      b.onpointermove=e=>{
+        if(b.hasPointerCapture(e.pointerId)) slide(e.pointerId,e.clientX,e.clientY)
+      }
+      b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{
+        if(fingers.delete(e.pointerId)) set(e.pointerId,null)
+      }
+    }else{
+      for(const event of ['touchstart','touchmove','touchcancel','touchend']){
+        b.addEventListener(event,e=>{
+          e.preventDefault()
+          for(const v of e.changedTouches){
+            if(event==='touchmove') slide(v.identifier,v.clientX,v.clientY)
+            else if(event==='touchstart'){
+              fingers.add(v.identifier)
+              set(v.identifier,action(b))
+            }else if(fingers.delete(v.identifier)) set(v.identifier,null)
+          }
+        },{passive:false})
+      }
+    }
+  }
+  return ()=>fingers.clear()
 }

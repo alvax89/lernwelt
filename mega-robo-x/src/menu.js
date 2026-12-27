@@ -1,3 +1,6 @@
+import {selection,cards} from './select.js'
+import {names,weapons} from './inventory.js'
+import {stages} from './level.js'
 import {ink,aqua,white,gold,coral,icon} from './art.js'
 import {hero} from './sprites.js'
 import {centered} from './pixelart.js'
@@ -6,17 +9,20 @@ import {sky,deck} from './scenery.js'
 import {balls} from './math.js'
 import {nearby} from './game.js'
 
-const labels=['Blaster','Krallen-Säge','Tank nutzen','Tank laden','Waffe laden','Dash-Stiefel','Eltern','Zurück']
-const titles={dash:'Dash-Stiefel',boss:'Boss-Tür',checkpoint:'Speicherpunkt',station:'Ladestation',tank:'Tank laden',energy:'Waffe laden'}
+const labels=[...weapons.map(k=>names[k]),'Tank nutzen','Tank laden','Waffe laden','Dash-Stiefel','Schutz-Rüstung','Mega-Buster','Eltern','Weltauswahl','Zurück']
+const titles={armor:'Schutz',sub:'Sub-Tank',buster:'Mega-Buster',dash:'Dash-Stiefel',boss:'Boss-Tür',checkpoint:'Speicherpunkt',station:'Ladestation',tank:'Tank laden',energy:'Waffe laden'}
 const box=(x,y,w,h,label,action)=>({x,y,w,h,label,action})
 export function controls(g){
   switch(g.scene){
     case 'title':return [box(35,114,145,33,'Start'),box(47,153,121,22,'Eltern')]
-    case 'inventory':return labels.map((s,k)=>box(19+(k%2)*103,36+Math.floor(k/2)*43,97,40,s))
-    case 'parents':return ['Zahlenraum','Rechenart','Sound','Zurück'].map((s,k)=>box(80,48+k*39,240,33,s))
+    case 'select':return [...cards.map(([x,y],k)=>box(x,y,98,61,stages[k].name)),box(354,13,24,22,'Eltern')]
+    case 'inventory':return labels.map((s,k)=>box(19+(k%2)*103,36+Math.floor(k/2)*25,97,23,s))
+    case 'controller':return [box(130,174,140,28,'Zurück')]
+    case 'reset':return [box(57,120,136,32,'Nein'),box(207,120,136,32,'Ja')]
+    case 'parents':return ['Zahlenraum','Rechenart','Sound','Controller-Test','Spielstand löschen','Zurück'].map((s,k)=>box(80,38+k*29,240,25,s))
     case 'math':return [...g.math.question.choices.map((a,k)=>box(40+81*k,150,76,53,String(a))),box(30,22,25,22,'Zurück','back')]
     case 'pause':return [box(121,41,158,30,'Weiter'),box(121,78,158,30,'Inventar')]
-    case 'victory':return [box(103,79,194,30,'Ausprobieren')]
+    case 'victory':return [box(103,79,194,30,'Weltauswahl')]
     default:{
       const buttons=[box(331,6,29,25,'Pause','pause'),box(365,6,29,25,'Inventar','inventory')]
       if(nearby(g)) buttons.push(box(168,9,64,24,'Öffnen','use'))
@@ -134,8 +140,9 @@ function mathMenu(d,g,b){
 export function drawMenus(d,g,t){
   const {c,panel,rect:r,text}=d
   const b=controls(g)
+  if(g.scene==='select') return selection(d,g,t,b)
   if(g.scene==='title') return title(d,g,t)
-  if(['play','practice'].includes(g.scene)){
+  if(g.scene==='play'){
     b.forEach(({x,y,w,h,action})=>{
       panel(x,y,w,h,'#13182b')
       if(action==='pause'){r(x+9,y+7,4,11,white);r(x+16,y+7,4,11,white)}
@@ -150,10 +157,28 @@ export function drawMenus(d,g,t){
     if(g.scene==='inventory') inventoryMenu(d,g,b,t)
     if(g.scene==='parents'){
       panel(66,12,268,201,'#13182b','#8591aa')
-      text('Eltern',200,31,15)
+      text('Eltern',200,25,14)
       const s=g.settings
-      const words=['Zahlen bis '+s.limit,s.mixed?'Plus & Minus':'Nur Plus (+)',s.sound?'Sound an':'Sound aus','Zurück']
-      b.forEach((item,k)=>tile(d,g,item,k,k===3?'back':'arrow',words[k]))
+      const words=['Zahlen bis '+s.limit,s.mixed?'Plus & Minus':'Nur Plus (+)',s.sound?'Sound an':'Sound aus','Controller-Test','Stand löschen','Zurück']
+      b.forEach((item,k)=>tile(d,g,item,k,k===5?'back':'arrow',words[k]))
+    }
+    if(g.scene==='reset'){
+      panel(40,65,320,102)
+      text('Spielstand löschen?',200,93,14,gold)
+      b.forEach((v,k)=>tile(d,g,v,k))
+    }
+    if(g.scene==='controller'){
+      panel(38,17,324,195)
+      text(g.connected?'Controller-Test':'Controller verbinden',200,40,14,aqua)
+      panel(61,72,67,67,ink)
+      r(94,73,1,65,'#354769');r(62,105,65,1,'#354769')
+      d.disc(94+(g.pad?.x||0)*25,105+(g.pad?.y||0)*25,6,gold)
+      for(let n=0;n<16;n++){
+        const x=149+n%6*33,y=65+Math.floor(n/6)*34,lit=g.pad?.buttons[n]
+        panel(x,y,29,27,lit?'#7dc950':'#25304a',lit?white:'#586176')
+        text(['A','B','X','Y','L1','R1','L2','R2','-','+','LS','RS','Ob','Ab','←','→'][n],x+14,y+14,7,lit?ink:white)
+      }
+      tile(d,g,b[0],0,'back','Start / Esc')
     }
     if(g.scene==='pause'){
       panel(109,4,182,109)
@@ -165,8 +190,8 @@ export function drawMenus(d,g,t){
       // Die Arena bleibt für die mehrstufige Boss-Explosion sichtbar.
       panel(55,7,290,111)
       text('Super!',219,32,28,gold)
-      d.at(126,32,2,()=>icon(d,'saw',0,0,gold,t))
-      text('Krallen-Säge erhalten!',200,62,14)
+      d.at(126,32,2,()=>icon(d,'checkpoint',0,0,gold,t))
+      text(g.level.weapon?names[g.level.weapon]+' erhalten!':'Alle Welten offen!',200,62,14)
       tile(d,g,b[0],0,'play')
     }
   }
